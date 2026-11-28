@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SITE_NAME, SITE_NAME_HI, SITE_URL } from "@/lib/config";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 const title = `${SITE_NAME} (${SITE_NAME_HI}) – Nearby Shops, Cheapest Rates & Mistri in 2 km | आस-पास की दुकान और मिस्त्री`;
 const description =
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
     "पास की दुकान", "आज का सस्ता भाव", "मिस्त्री", "लोकल मार्केट",
   ],
   alternates: { canonical: "/" },
+  manifest: "/manifest.json",
   openGraph: { title, description, url: SITE_URL, siteName: SITE_NAME, locale: "en_IN", type: "website" },
   twitter: { card: "summary", title, description },
   robots: { index: true, follow: true },
@@ -31,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="hi">
       <body>
+        <ServiceWorkerRegister />
         <div className="mx-auto min-h-screen w-full max-w-md bg-white shadow-sm">{children}</div>
       </body>
     </html>
