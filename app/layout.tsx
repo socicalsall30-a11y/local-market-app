@@ -1,0 +1,38 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { SITE_NAME, SITE_NAME_HI, SITE_URL } from "@/lib/config";
+
+const title = `${SITE_NAME} (${SITE_NAME_HI}) – Nearby Shops, Cheapest Rates & Mistri in 2 km | आस-पास की दुकान और मिस्त्री`;
+const description =
+  "Find nearby kirana shops, sabzi, chicken, mutton and fast food with live prices, compare today's lowest rates, and call local mistri, electricians, carpenters and teachers within 2 km. पास की दुकानें, आज का सस्ता भाव और मिस्त्री – Darbhanga, Bihar.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: title, template: `%s | ${SITE_NAME}` },
+  description,
+  keywords: [
+    "local market", "nearby shops", "kirana store", "price comparison", "mistri near me",
+    "electrician", "carpenter", "tutor", "Darbhanga", "Bihar",
+    "पास की दुकान", "आज का सस्ता भाव", "मिस्त्री", "लोकल मार्केट",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: SITE_URL, siteName: SITE_NAME, locale: "en_IN", type: "website" },
+  twitter: { card: "summary", title, description },
+  robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#1d4ed8",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="hi">
+      <body>
+        <div className="mx-auto min-h-screen w-full max-w-md bg-white shadow-sm">{children}</div>
+      </body>
+    </html>
+  );
+}
