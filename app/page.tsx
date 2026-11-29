@@ -53,7 +53,7 @@ export default function Landing() {
         </ul>
       </section>
 
-      <p className="mt-auto pt-8 text-center text-xs text-gray-400">Login with Email OTP · ईमेल OTP से लॉगिन</p>
+      <p className="mt-auto pt-8 text-center text-xs text-gray-400">Login with Email OTP or Password · OTP या password से लॉगिन</p>
     </main>
   );
 }
