@@ -38,7 +38,8 @@ export function authErrorMessage(err: AuthLikeError | null | undefined): string 
 
 // Turns Supabase auth errors into bilingual (English + Hindi) messages.
 export function otpErrorMessage(err: AuthLikeError | null | undefined): OtpMessage {
-  const msg = (err?.message ?? "").toLowerCase();
+  const raw = (err?.message ?? "").trim();
+  const msg = raw.toLowerCase();
   const code = err?.code ?? "";
 
   if (
@@ -72,5 +73,11 @@ export function otpErrorMessage(err: AuthLikeError | null | undefined): OtpMessa
     return { kind: "email", text: "Invalid email ID / ईमेल ID सही नहीं है" };
   }
 
-  return { kind: "other", text: "Something went wrong. Try again. / कुछ गड़बड़ हुई, फिर कोशिश करें" };
+  // Keep the provider's exact message visible. This is essential for SMTP,
+  // email-template, redirect-URL, and API-key configuration failures.
+  const detail = raw || "Unknown Supabase OTP error";
+  return {
+    kind: "other",
+    text: `Supabase OTP error: ${detail} / OTP भेजने में Supabase configuration की समस्या`,
+  };
 }
