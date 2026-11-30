@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f172a"/><stop offset="1" stop-color="#020617"/></linearGradient></defs>
+<rect width="900" height="650" rx="44" fill="url(#g)"/><circle cx="750" cy="110" r="150" fill="#fff" opacity=".08"/><circle cx="130" cy="560" r="210" fill="#fff" opacity=".05"/>
+<g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".96">
+<circle cx="450" cy="245" r="100"/><path d="M390 300h120M410 190h80M450 145v-35M355 245h-35M545 245h35"/>
+<path d="M405 245h90M450 200v90"/>
+</g><text x="450" y="500" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="48" font-weight="700">Teacher</text>
+<text x="450" y="555" text-anchor="middle" fill="#fff" opacity=".72" font-family="Arial,sans-serif" font-size="20" letter-spacing="4">LOCAL MARKET SERVICE</text></svg>
