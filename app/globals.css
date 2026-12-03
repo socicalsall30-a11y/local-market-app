@@ -9,7 +9,7 @@ body { background: #f3f4f6; color: #111827; font-family: system-ui, -apple-syste
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-.lm-login-shell { position: relative; isolation: isolate; min-height: 100svh; display: grid; place-items: center; overflow: hidden; padding: 1.5rem; background: #f8fafc; }
+.lm-login-shell { position: relative; isolation: isolate; width: 100vw; margin-left: calc(50% - 50vw); min-height: 100svh; display: grid; place-items: center; overflow: hidden; padding: 1.5rem; background: #f8fafc; }
 .lm-service-backdrop { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: #e5e7eb; }
 .lm-service-slide { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; opacity: 0; filter: blur(2px); transform: scale(1.04); transition: opacity 1.15s ease-in-out; animation: lm-service-pan 7s ease-in-out infinite alternate; }
 .lm-service-slide-active { opacity: .25; }

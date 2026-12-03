@@ -50,7 +50,6 @@ export default function LoginForm() {
     resetMessages();
     if (!isSupabaseConfigured) return setError("Supabase is not configured. Add the public URL and anon key first. / Supabase सेट नहीं है।");
     if (!emailValid) return setError("Invalid email ID / ईमेल ID सही नहीं है");
-    if (!createPasswordValid) return setError("Create Password must be at least 6 characters. / पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।");
     setLoading(true);
     try {
       const { error: err } = await withTimeout(getSupabase().auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: true } }));
@@ -126,11 +125,11 @@ export default function LoginForm() {
             {method === "password" && <div className="lm-mode-switch"><button type="button" onClick={() => { setPasswordMode("login"); resetMessages(); }} className={passwordMode === "login" ? "lm-mode-active" : ""}>Sign In</button><button type="button" onClick={() => { setPasswordMode("signup"); resetMessages(); }} className={passwordMode === "signup" ? "lm-mode-active" : ""}>Register</button></div>}
             <label className="lm-field"><span>Email ID</span><input type="email" inputMode="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (method === "otp" ? sendCode() : submitPassword())} placeholder="example@gmail.com" /></label>
             {method === "otp" ? (
-              <label className="lm-field"><span>Create Password</span><input type="password" autoComplete="new-password" value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="At least 6 characters" /></label>
+              <label className="lm-field"><span>Create Password <em className="font-normal text-slate-500">(optional)</em></span><input type="password" autoComplete="new-password" value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="Optional; 6+ characters to set one" /></label>
             ) : (
               <label className="lm-field"><span>Password</span><input type="password" autoComplete={passwordMode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
             )}
-            <button onClick={method === "otp" ? sendCode : submitPassword} disabled={!emailValid || loading || (method === "otp" ? !createPasswordValid : !passwordValid)} className="lm-primary-button">
+            <button onClick={method === "otp" ? sendCode : submitPassword} disabled={!emailValid || loading || (method === "password" && !passwordValid)} className="lm-primary-button">
               {loading ? <span className="lm-button-loading"><span className="lm-mini-loader" /> {method === "otp" ? "Sending…" : "Please wait…"}</span> : method === "otp" ? "Send OTP" : passwordMode === "login" ? "Sign In" : "Create Account"}
             </button>
             {error && <p role="alert" className="lm-alert lm-alert-error">{error}</p>}
