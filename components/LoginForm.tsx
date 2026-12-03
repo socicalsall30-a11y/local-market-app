@@ -98,6 +98,20 @@ export default function LoginForm() {
     finally { setLoading(false); }
   }
 
+  async function continueWithGoogle() {
+    resetMessages();
+    if (!isSupabaseConfigured) return setError("Supabase is not configured. / Supabase सेट नहीं है।");
+    setLoading(true);
+    try {
+      const { error: oauthError } = await withTimeout(getSupabase().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      }));
+      if (oauthError) setError(authErrorMessage(oauthError));
+    } catch (err) { setError(authErrorMessage(err as AuthLikeError)); }
+    finally { setLoading(false); }
+  }
+
   useEffect(() => { if (step === "otp" && otp.length === 6) verify(otp); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [otp]);
   const switchMethod = (next: Method) => { setMethod(next); setStep("email"); setOtp(""); setPassword(""); resetMessages(); };
 
@@ -134,6 +148,8 @@ export default function LoginForm() {
             </button>
             {error && <p role="alert" className="lm-alert lm-alert-error">{error}</p>}
             {notice && <p role="status" className="lm-alert lm-alert-success">{notice}</p>}
+            <div className="flex items-center gap-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-400"><span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" /></div>
+            <button type="button" onClick={continueWithGoogle} disabled={loading} className="w-full rounded-xl border border-slate-300 bg-white py-3 text-sm font-extrabold text-slate-900 transition hover:border-slate-900 disabled:cursor-not-allowed disabled:opacity-50">Continue with Google</button>
             <p className="lm-helper">{method === "otp" ? "A six-digit OTP will be sent to your email. / 6 अंकों का OTP ईमेल पर आएगा।" : "Use at least 6 characters. / कम से कम 6 अक्षर रखें।"}</p>
           </div>
         ) : (
