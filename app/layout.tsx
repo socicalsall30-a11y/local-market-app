@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SITE_NAME, SITE_NAME_HI, SITE_URL } from "@/lib/config";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import GlobalChrome from "@/components/GlobalChrome";
 
 const title = `${SITE_NAME} (${SITE_NAME_HI}) – Nearby Shops, Cheapest Rates & Mistri in 2 km | आस-पास की दुकान और मिस्त्री`;
 const description =
@@ -34,7 +36,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="hi">
       <body>
         <ServiceWorkerRegister />
-        <div className="mx-auto min-h-screen w-full max-w-md bg-white shadow-sm">{children}</div>
+        <LanguageProvider>
+          <div className="mx-auto min-h-screen w-full max-w-md bg-white shadow-sm">{children}</div>
+          <GlobalChrome />
+        </LanguageProvider>
       </body>
     </html>
   );
