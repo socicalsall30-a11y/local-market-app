@@ -13,6 +13,7 @@ import { ROLE_KEY, routeAfterLogin } from "@/lib/nav";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const REQUEST_TIMEOUT_MS = 15000;
+const OTP_RESEND_SECONDS = 30;
 type Flow = "signup" | "signin" | "forgot";
 
 function withTimeout<T>(promise: Promise<T>, ms = REQUEST_TIMEOUT_MS): Promise<T> {
@@ -43,7 +44,7 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { left, start, running } = useCountdown(60);
+  const { left, start, running } = useCountdown(OTP_RESEND_SECONDS);
 
   const cleanEmail = email.trim().toLowerCase();
   const emailValid = EMAIL_RE.test(cleanEmail);
@@ -92,7 +93,7 @@ export default function LoginForm() {
       if (result.error) { setError(otpErrorMessage(result.error).text); return; }
       setOtp("");
       setOtpSentForEmail(cleanEmail);
-      start(60);
+      start(OTP_RESEND_SECONDS);
       setNotice(t("OTP sent. Check your inbox and Spam folder.", "OTP भेज दिया गया है। Inbox और Spam folder देखें।"));
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
@@ -112,7 +113,7 @@ export default function LoginForm() {
       if (result.error) { setError(otpErrorMessage(result.error).text); return; }
       setOtp("");
       setOtpSentForEmail(cleanEmail);
-      start(60);
+      start(OTP_RESEND_SECONDS);
       setNotice(t("Reset OTP sent. Check your inbox and Spam folder.", "पासवर्ड बदलने का OTP भेज दिया गया है। Inbox और Spam folder देखें।"));
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
@@ -141,7 +142,7 @@ export default function LoginForm() {
         if (fallback.error) { setError(otpErrorMessage(fallback.error).text); return; }
       }
       setOtp("");
-      start(60);
+      start(OTP_RESEND_SECONDS);
       setNotice(t("A new OTP was sent. Check your inbox.", "नया OTP भेज दिया गया है। Inbox देखें।"));
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
