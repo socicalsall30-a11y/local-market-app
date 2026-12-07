@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase";
 import { ITEM_BY_ID } from "@/lib/items";
 import { quoteDelivery, deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
 import { Stars, SkeletonList } from "@/components/ui";
+import { useLanguage } from "@/components/LanguageProvider";
 import type { OrderLine, Shop, ShopItemRow } from "@/lib/types";
 
 type PayMethod = "COD" | "UPI_ON_DELIVERY";
@@ -13,6 +14,7 @@ type PayMethod = "COD" | "UPI_ON_DELIVERY";
 export default function ShopPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { language } = useLanguage();
   const [shop, setShop] = useState<Shop | null>(null);
   const [rows, setRows] = useState<ShopItemRow[]>([]);
   const [rating, setRating] = useState<{ avg: number; n: number; mine: number }>({ avg: 0, n: 0, mine: 0 });
@@ -52,10 +54,10 @@ export default function ShopPage() {
     () =>
       rows.filter((r) => (qty[r.item_id] ?? 0) > 0).map((r) => ({
         item_id: r.item_id,
-        name: ITEM_BY_ID.get(r.item_id) ? `${ITEM_BY_ID.get(r.item_id)!.hi} (${ITEM_BY_ID.get(r.item_id)!.en})` : `${r.custom_name_hi ?? ""} ${r.custom_name_en ?? ""}`.trim(),
+        name: ITEM_BY_ID.get(r.item_id) ? (language === "hi" ? ITEM_BY_ID.get(r.item_id)!.hi : ITEM_BY_ID.get(r.item_id)!.en) : (language === "hi" ? r.custom_name_hi || r.custom_name_en || "" : r.custom_name_en || r.custom_name_hi || ""),
         price: r.price, unit: r.unit, qty: qty[r.item_id],
       })),
-    [rows, qty]
+    [rows, qty, language]
   );
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
   const quote = shop ? quoteDelivery(shop, subtotal) : { fee: 0, isFree: false, amountToFree: 0 };
@@ -77,13 +79,23 @@ export default function ShopPage() {
     const sb = getSupabase();
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { router.replace("/"); return; }
-    const { error } = await sb.from("orders").insert({
-      customer_id: session.user.id, shop_id: shop.id, items: lines, subtotal,
-      delivery_type: mode, delivery_fee: fee, delivery_address: mode === "delivery" ? address.trim() : null,
-      payment_method: pay, total,
+    const { error } = await sb.rpc("create_order_secure", {
+      p_shop_id: shop.id,
+      p_items: lines.map((line) => ({ item_id: line.item_id, qty: line.qty, name: line.name })),
+      p_delivery_type: mode,
+      p_address: mode === "delivery" ? address.trim() : null,
+      p_payment: pay,
     });
     setBusy(false);
-    if (error) { setMsg("Order failed. Try again. / ऑर्डर नहीं हुआ, फिर कोशिश करें"); return; }
+    if (error) {
+      const message = (error.message || "").toLowerCase();
+      setMsg(
+        message.includes("out of stock") ? "Some item is out of stock. Refresh. / कोई सामान उपलब्ध नहीं, पेज रिफ्रेश करें" :
+        message.includes("closed") ? "Shop is closed now. / दुकान अभी बंद है" :
+        "Order failed. Try again. / ऑर्डर नहीं हुआ, फिर कोशिश करें"
+      );
+      return;
+    }
     router.push("/customer/orders");
   }
 
@@ -102,7 +114,7 @@ export default function ShopPage() {
           <Stars value={rating.avg} count={rating.n} />
           <span>⏱ ~{shop.delivery_minutes} Min / मिनट</span>
         </div>
-        <p className="font-semibold text-green-700">🚚 {deliveryBadge(shop)}</p>
+    <p className="font-semibold text-green-700">🚚 {deliveryBadge(shop, language)}</p>
         <p className="text-gray-600">📍 {shop.address}</p>
         <div className="flex gap-2 pt-2">
           <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center font-semibold text-white">📞 Call / कॉल</a>
@@ -126,7 +138,7 @@ export default function ShopPage() {
             <li key={r.item_id} className="flex items-center gap-3 px-4 py-3">
               <span className="text-3xl">{it?.icon ?? "🛍️"}</span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">{it ? `${it.hi} (${it.en})` : `${r.custom_name_hi ?? ""} ${r.custom_name_en ?? ""}`}</div>
+                <div className="truncate font-semibold">{it ? (language === "hi" ? it.hi : it.en) : (language === "hi" ? r.custom_name_hi || r.custom_name_en : r.custom_name_en || r.custom_name_hi)}</div>
                 <div className="text-green-700">₹{r.price} / {r.unit}</div>
               </div>
               <div className="flex items-center gap-2">

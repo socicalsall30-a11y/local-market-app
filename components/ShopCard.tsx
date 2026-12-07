@@ -4,6 +4,7 @@ import { NearbyShop } from "@/lib/types";
 import { categoryLabel, isServiceCategory } from "@/lib/categories";
 import { deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
 import { Badge, Stars } from "./ui";
+import { useLanguage } from "./LanguageProvider";
 
 interface Props {
   shop: NearbyShop;
@@ -12,8 +13,12 @@ interface Props {
 }
 
 export default function ShopCard({ shop, liked, onToggleLike }: Props) {
+  const { language, t } = useLanguage();
   const isService = shop.categories.some(isServiceCategory) && !shop.categories.some((c) => !isServiceCategory(c));
-  const unitHi: Record<string, string> = { visit: "विज़िट", hour: "घंटा", day: "दिन", month: "महीना" };
+  const unitLabels: Record<string, { en: string; hi: string }> = {
+    visit: { en: "visit", hi: "विज़िट" }, hour: { en: "hour", hi: "घंटा" },
+    day: { en: "day", hi: "दिन" }, month: { en: "month", hi: "महीना" },
+  };
 
   return (
     <article className="rounded-2xl border bg-white p-3 shadow-sm">
@@ -32,17 +37,17 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate text-base font-bold">{shop.name}</h3>
-            <button onClick={() => onToggleLike(shop.id)} aria-label="Like / पसंद" className="text-xl">
+            <button onClick={() => onToggleLike(shop.id)} aria-label={t("Like", "पसंद") } className="text-xl">
               {liked ? "❤️" : "🤍"}
             </button>
           </div>
           <p className="truncate text-xs text-gray-600">{shop.owner_name} · {shop.distance_km.toFixed(1)} km</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {shop.categories.slice(0, 3).map((c) => (
-              <Badge key={c} color={isServiceCategory(c) ? "amber" : "blue"}>{categoryLabel(c)}</Badge>
+              <Badge key={c} color={isServiceCategory(c) ? "amber" : "blue"}>{categoryLabel(c, language)}</Badge>
             ))}
-            {shop.verified && <Badge color="green">✔ Verified / सत्यापित</Badge>}
-            {!shop.is_open && <Badge color="red">Closed / बंद</Badge>}
+            {shop.verified && <Badge color="green">✔ {t("Verified", "सत्यापित")}</Badge>}
+            {!shop.is_open && <Badge color="red">{t("Closed", "बंद")}</Badge>}
           </div>
         </div>
       </div>
@@ -52,28 +57,28 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
           <Stars value={Number(shop.avg_rating)} count={Number(shop.rating_count)} />
           <span className="font-semibold text-green-700">
             {shop.service_price != null
-              ? `₹${Number(shop.service_price)} / ${shop.service_price_unit ?? "visit"} (${unitHi[shop.service_price_unit ?? "visit"] ?? ""})`
-              : "Price on call / फोन पर भाव"}
+              ? `₹${Number(shop.service_price)} / ${unitLabels[shop.service_price_unit ?? "visit"]?.[language] ?? shop.service_price_unit ?? "visit"}`
+              : t("Price on call", "फोन पर भाव")}
           </span>
           {shop.experience_years != null && (
-            <span className="text-xs text-gray-600">Exp: {shop.experience_years} yr / अनुभव {shop.experience_years} साल</span>
+            <span className="text-xs text-gray-600">{t(`Exp: ${shop.experience_years} yr`, `अनुभव ${shop.experience_years} साल`)}</span>
           )}
           {shop.specialization && <span className="w-full text-xs text-gray-600">🔧 {shop.specialization}</span>}
         </div>
       ) : (
         <div className="mt-2 space-y-1 text-xs text-gray-700">
           <div className="flex items-center justify-between">
-            <span>⏱ ~{shop.delivery_minutes} Min / मिनट</span>
+            <span>⏱ ~{shop.delivery_minutes} {t("Min", "मिनट")}</span>
             <Stars value={Number(shop.avg_rating)} count={Number(shop.rating_count)} />
           </div>
-          <div className="font-semibold text-green-700">🚚 {deliveryBadge(shop)}</div>
-          {shop.allows_pickup && <div className="text-gray-500">🏃 Self pickup OK / खुद लेने जाएं</div>}
+          <div className="font-semibold text-green-700">🚚 {deliveryBadge(shop, language)}</div>
+          {shop.allows_pickup && <div className="text-gray-500">🏃 {t("Self pickup OK", "खुद लेने जाएं")}</div>}
         </div>
       )}
 
       <div className="mt-3 flex gap-2">
         <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center text-sm font-semibold text-white">
-          📞 Call / कॉल
+          📞 {t("Call", "कॉल")}
         </a>
         <a
           href={whatsappLink(shop.phone, `Namaste ${shop.name}, I found you on Local Market.`)}
@@ -85,7 +90,7 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
         </a>
         {!isService && (
           <Link href={`/customer/shop/${shop.id}`} className="flex-1 rounded-xl border-2 border-blue-700 py-2 text-center text-sm font-semibold text-blue-700">
-            🛒 Order / ऑर्डर
+            🛒 {t("Order", "ऑर्डर")}
           </Link>
         )}
       </div>

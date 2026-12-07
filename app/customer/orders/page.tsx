@@ -11,6 +11,7 @@ type Row = OrderRow & { shops: { name: string; phone: string } | null };
 export default function CustomerOrders() {
   const router = useRouter();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     const sb = getSupabase();
@@ -22,8 +23,10 @@ export default function CustomerOrders() {
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   async function cancel(id: string) {
-    await getSupabase().from("orders").update({ status: "cancelled" }).eq("id", id);
-    load();
+    setActionError(null);
+    const { error } = await getSupabase().rpc("cancel_order", { p_order_id: id });
+    if (error) { setActionError(error.message); return; }
+    await load();
   }
 
   const current = rows?.filter((r) => r.status === "pending") ?? [];
@@ -52,6 +55,7 @@ export default function CustomerOrders() {
   return (
     <div className="pb-24">
       <header className="bg-blue-700 px-4 py-3 font-bold text-white">My Orders / मेरे ऑर्डर</header>
+      {actionError && <p role="alert" className="mx-4 mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
       {rows === null ? <SkeletonList /> : (
         <div className="space-y-4 p-4">
           <section><h2 className="mb-2 font-bold">Current Order / चालू ऑर्डर</h2>

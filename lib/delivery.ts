@@ -21,11 +21,18 @@ export function quoteDelivery(
   };
 }
 
-// Short bilingual badge text for shop cards / search results
-export function deliveryBadge(shop: Pick<NearbyShop, "free_delivery_min" | "delivery_fee" | "allows_pickup">): string {
+// Short delivery badge text for shop cards / search results.
+export function deliveryBadge(
+  shop: Pick<NearbyShop, "free_delivery_min" | "delivery_fee" | "allows_pickup">,
+  language?: "en" | "hi"
+): string {
   if (shop.free_delivery_min !== null && shop.free_delivery_min !== undefined) {
+    if (language === "hi") return `₹${Number(shop.free_delivery_min)} से ऊपर फ्री डिलीवरी`;
+    if (language === "en") return `Free delivery above ₹${Number(shop.free_delivery_min)}`;
     return `Free delivery above ₹${Number(shop.free_delivery_min)} / ₹${Number(shop.free_delivery_min)} से ऊपर फ्री डिलीवरी`;
   }
+  if (language === "hi") return `डिलीवरी ₹${Number(shop.delivery_fee)}`;
+  if (language === "en") return `Delivery ₹${Number(shop.delivery_fee)}`;
   return `Delivery ₹${Number(shop.delivery_fee)} / डिलीवरी ₹${Number(shop.delivery_fee)}`;
 }
 

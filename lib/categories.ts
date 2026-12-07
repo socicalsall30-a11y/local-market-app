@@ -38,9 +38,12 @@ export const ALL_CATEGORIES: Category[] = [...SHOP_CATEGORIES, ...SERVICE_CATEGO
 
 const byId = new Map(ALL_CATEGORIES.map((c) => [c.id, c]));
 
-export function categoryLabel(id: string): string {
+export function categoryLabel(id: string, language?: "en" | "hi"): string {
   const c = byId.get(id);
-  return c ? `${c.en} (${c.hi})` : id;
+  if (!c) return id;
+  if (language === "hi") return c.hi;
+  if (language === "en") return c.en;
+  return `${c.en} (${c.hi})`;
 }
 
 export function isServiceCategory(id: string): boolean {

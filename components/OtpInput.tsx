@@ -7,15 +7,16 @@ interface Props {
   length?: number;
   disabled?: boolean;
   hasError?: boolean;
+  autoFocus?: boolean;
 }
 
 // 6 separate numeric boxes with paste + SMS/email autofill support.
-export default function OtpInput({ value, onChange, length = 6, disabled, hasError }: Props) {
+export default function OtpInput({ value, onChange, length = 6, disabled, hasError, autoFocus = false }: Props) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
-    refs.current[0]?.focus();
-  }, []);
+    if (autoFocus) refs.current[0]?.focus();
+  }, [autoFocus]);
 
   const setAt = (i: number, d: string) => {
     const chars = value.padEnd(length, " ").split("");

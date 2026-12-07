@@ -11,6 +11,7 @@ import { SHOP_CATEGORIES, SERVICE_CATEGORIES, isServiceCategory, categoryLabel }
 import { ITEM_BY_ID } from "@/lib/items";
 import { looksLikeService, matchItems } from "@/lib/search";
 import { deliveryBadge } from "@/lib/delivery";
+import { useLanguage } from "@/components/LanguageProvider";
 import type { NearbyShop, ShopItemRow } from "@/lib/types";
 
 type Filter = "all" | "free" | "mistri" | "chicken" | "general_store" | "veg";
@@ -35,13 +36,15 @@ interface Latest {
 
 interface PriceHit extends ShopItemRow { shop: NearbyShop }
 
-function itemName(id: string, en?: string | null, hi?: string | null) {
+function itemName(id: string, en: string | null | undefined, hi: string | null | undefined, language: "en" | "hi") {
   const i = ITEM_BY_ID.get(id);
-  return i ? `${i.hi} (${i.en})` : `${hi ?? ""} ${en ?? ""}`.trim() || id;
+  if (i) return language === "hi" ? i.hi : i.en;
+  return (language === "hi" ? hi || en : en || hi) || id;
 }
 
 export default function CustomerHome() {
   const router = useRouter();
+  const { language, t } = useLanguage();
   const { coords, source, loading: locLoading, retry } = useLocation();
   const [radius, setRadius] = useState<1 | 2>(2);
   const [filter, setFilter] = useState<Filter>("all");
@@ -227,8 +230,7 @@ export default function CustomerHome() {
           <button key={i.id} onClick={() => { setFilter(filter === i.id ? "all" : i.id); setCatFilter(null); setQuery(""); }}
             className={`flex w-24 flex-none flex-col items-center rounded-2xl border-2 p-2 text-center text-[11px] leading-tight ${filter === i.id ? "border-blue-700 bg-blue-50" : "border-gray-200 bg-white"}`}>
             <span className="text-3xl">{i.icon}</span>
-            <b>{i.en}</b>
-            <span>{i.hi}</span>
+            <b>{t(i.en, i.hi)}</b>
           </button>
         ))}
       </div>
@@ -243,7 +245,7 @@ export default function CustomerHome() {
       {/* 2. Latest Products – 5 daily highlights */}
       {!searching && latest.length > 0 && (
         <section className="mt-4">
-          <h2 className="px-4 text-base font-bold">Latest Products (5 Daily Highlights) <span className="text-sm font-semibold text-gray-600">ताज़ा सामान</span></h2>
+            <h2 className="px-4 text-base font-bold">{t("Latest Products (5 Daily Highlights)", "ताज़ा सामान (5 चुनिंदा उत्पाद)")}</h2>
           <div ref={slider} onScroll={onSlide} className="no-scrollbar mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4">
             {latest.map((p) => {
               const it = ITEM_BY_ID.get(p.item_id);
@@ -251,7 +253,7 @@ export default function CustomerHome() {
                 <Link key={p.item_id + p.shop_id} href={`/customer/shop/${p.shop_id}`}
                   className="w-[78%] flex-none snap-center rounded-2xl bg-green-50 p-4">
                   <div className="text-4xl">{it?.icon ?? "🛍️"}</div>
-                  <div className="mt-1 font-bold">{itemName(p.item_id, p.custom_name_en, p.custom_name_hi)}</div>
+                  <div className="mt-1 font-bold">{itemName(p.item_id, p.custom_name_en, p.custom_name_hi, language)}</div>
                   <div className="text-xl font-extrabold text-green-700">₹{Number(p.price)} <span className="text-sm font-semibold">/ {p.unit}</span></div>
                   <div className="text-xs text-gray-600">🏪 {p.shop_name}</div>
                 </Link>
@@ -273,20 +275,20 @@ export default function CustomerHome() {
         {/* Product search: lowest -> highest price */}
         {searching && !serviceSearch && (
           <>
-            <h2 className="font-bold">Cheapest first / सबसे सस्ता पहले ↑ <span className="text-sm font-normal text-gray-600">({hits.length})</span></h2>
-            {itemIds.length === 0 && <p className="text-sm text-gray-500">No such item in list. Try Hindi or English name. / यह सामान सूची में नहीं है।</p>}
+            <h2 className="font-bold">{t("Cheapest first ↑", "सबसे सस्ता पहले ↑")} <span className="text-sm font-normal text-gray-600">({hits.length})</span></h2>
+            {itemIds.length === 0 && <p className="text-sm text-gray-500">{t("No such item in list. Try Hindi or English name.", "यह सामान सूची में नहीं है। हिंदी या अंग्रेज़ी नाम से खोजें।")}</p>}
             {itemIds.length > 0 && hits.length === 0 && !loading && (
               <p className="text-sm text-gray-500">No shop within {radius} KM has this in stock. / {radius} किमी में किसी दुकान पर उपलब्ध नहीं।</p>
             )}
             {hits.map((h, idx) => (
               <Link key={h.shop_id + h.item_id} href={`/customer/shop/${h.shop_id}`} className="block rounded-2xl border bg-white p-3 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <b>{itemName(h.item_id, h.custom_name_en, h.custom_name_hi)}</b>
-                  {idx === 0 && <Badge color="green">🏆 Lowest / सबसे सस्ता</Badge>}
+                  <b>{itemName(h.item_id, h.custom_name_en, h.custom_name_hi, language)}</b>
+                  {idx === 0 && <Badge color="green">🏆 {t("Lowest", "सबसे सस्ता")}</Badge>}
                 </div>
                 <div className="text-2xl font-extrabold text-green-700">₹{h.price} <span className="text-sm font-semibold text-gray-600">/ {h.unit}</span></div>
                 <div className="text-sm">🏪 {h.shop.name} · {h.shop.distance_km.toFixed(1)} km · ⏱ ~{h.shop.delivery_minutes} min</div>
-                <div className="mt-1 text-xs font-semibold text-blue-700">🚚 {deliveryBadge(h.shop)}</div>
+                <div className="mt-1 text-xs font-semibold text-blue-700">🚚 {deliveryBadge(h.shop, language)}</div>
               </Link>
             ))}
           </>
@@ -305,7 +307,7 @@ export default function CustomerHome() {
         {!searching && (
           <>
             <h2 className="font-bold">
-              {catFilter ? categoryLabel(catFilter) : filter === "all" ? "Nearby Shops & Services / पास की दुकानें और सेवाएं" : ICONS.find((i) => i.id === filter)?.en + " / " + ICONS.find((i) => i.id === filter)?.hi}
+              {catFilter ? categoryLabel(catFilter, language) : filter === "all" ? t("Nearby Shops & Services", "पास की दुकानें और सेवाएं") : (() => { const selected = ICONS.find((i) => i.id === filter); return selected ? t(selected.en, selected.hi) : ""; })()}
             </h2>
             {!loading && coords && filtered.length === 0 && (
               <p className="text-sm text-gray-500">Nothing found within {radius} KM. / {radius} किमी में कुछ नहीं मिला।</p>
@@ -326,7 +328,7 @@ export default function CustomerHome() {
                 <li key={c.id}>
                   <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-blue-50"
                     onClick={() => { setQuery(""); setFilter("all"); setCatFilter(c.id); setMenu(false); }}>
-                    {categoryLabel(c.id)}
+                    {categoryLabel(c.id, language)}
                   </button>
                 </li>
               ))}

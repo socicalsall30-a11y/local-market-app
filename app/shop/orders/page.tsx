@@ -12,6 +12,7 @@ type Row = OrderRow & { profiles: { name: string; phone: string | null } | null 
 export default function ShopOrders() {
   const { shop, loading } = useShop();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     if (!shop) return;
@@ -26,8 +27,10 @@ export default function ShopOrders() {
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [shop]);
 
   async function setStatus(id: string, status: "accepted" | "cancelled" | "completed") {
-    await getSupabase().from("orders").update({ status }).eq("id", id);
-    load();
+    setActionError(null);
+    const { error } = await getSupabase().rpc("shop_set_order_status", { p_order_id: id, p_status: status });
+    if (error) { setActionError(error.message); return; }
+    await load();
   }
 
   if (loading) return <SkeletonList />;
@@ -35,6 +38,7 @@ export default function ShopOrders() {
   return (
     <div className="pb-24">
       <header className="bg-blue-700 px-4 py-3 font-bold text-white">Orders / ऑर्डर</header>
+      {actionError && <p role="alert" className="mx-4 mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
       {rows === null ? <SkeletonList /> : (
         <div className="space-y-3 p-4">
           {rows.length === 0 && <p className="text-sm text-gray-500">No orders yet. / अभी कोई ऑर्डर नहीं।</p>}

@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Countdown for the "Resend OTP" button (30 seconds by default).
-export function useCountdown(defaultSeconds = 30) {
+// Countdown for the "Resend OTP" button (60 seconds by default).
+export function useCountdown(defaultSeconds = 60) {
   const [left, setLeft] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
