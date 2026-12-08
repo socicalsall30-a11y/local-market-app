@@ -65,6 +65,27 @@ body { background: #f3f4f6; color: #111827; font-family: system-ui, -apple-syste
   .lm-login-shell { padding: .75rem; }
   .lm-login-card { max-height: calc(100svh - 1.5rem); padding: 1.15rem; }
   .lm-auth-tab { font-size: .68rem; }
+  .lm-customer-auth-card { padding: .75rem; }
+  .lm-customer-auth-brand { margin-top: .55rem !important; }
+  .lm-customer-auth-hero { margin-top: .55rem !important; padding: .65rem; }
+  .lm-customer-auth-hero h1 { font-size: 1rem; line-height: 1.1; }
+  .lm-customer-auth-hero .lm-customer-hero-art { width: 3.25rem; height: 3.25rem; font-size: 2rem; }
+  .lm-customer-auth-hero .lm-customer-hero-categories { margin-top: .5rem !important; flex-wrap: nowrap; gap: .25rem; overflow: hidden; }
+  .lm-customer-auth-hero .lm-customer-hero-categories span { padding: .12rem .28rem; font-size: .48rem; }
+  .lm-customer-auth-heading { margin-top: .7rem !important; }
+  .lm-customer-auth-title { font-size: 1.05rem; line-height: 1.15; }
+  .lm-customer-auth-card .lm-auth-tabs { margin-top: .6rem; padding: .2rem; }
+  .lm-customer-auth-card .lm-auth-tab { min-height: 2.35rem; padding: .35rem .3rem; }
+  .lm-customer-auth-form { margin-top: .6rem !important; gap: .45rem !important; }
+  .lm-customer-auth-card .lm-field input { margin-top: .25rem; padding: .55rem .75rem; }
+  .lm-customer-auth-card .lm-primary-button { min-height: 2.55rem; font-size: .88rem; }
+  .lm-customer-auth-otp { padding: .5rem !important; }
+  .lm-customer-auth-otp-title { margin-bottom: .25rem !important; font-size: .68rem; }
+  .lm-customer-auth-otp [role="group"] { gap: .375rem; }
+  .lm-customer-auth-otp input { width: 2.35rem; height: 2.5rem; font-size: 1.125rem; }
+}
+@media (max-width: 480px) and (max-height: 820px) {
+  .lm-customer-auth-hero .lm-customer-hero-categories { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lm-service-slide, .lm-circular-loader, .lm-circular-loader-orbit, .lm-circular-loader-badge, .lm-mini-loader { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }

@@ -249,23 +249,23 @@ export default function LoginForm() {
           <div className="flex items-center gap-2"><LanguageSwitcher /><MoreMenu triggerClassName="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-700 shadow-sm" /></div>
         </div>
 
-        <div className="mt-4 flex items-center gap-3">
+        <div className="lm-customer-auth-brand mt-4 flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-700 text-2xl text-white shadow" aria-hidden="true">🛍️</span>
           <div><p className="text-lg font-black leading-tight"><span className="text-blue-700">Local</span> <span className="text-orange-500">Market</span></p><p className="mt-0.5 text-[10px] font-semibold text-slate-500">{t("Buy • Sell • Get Services", "खरीदें • बेचें • सेवाएं पाएं")}</p></div>
         </div>
 
-        <section className="lm-customer-hero mt-4 overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-100 via-white to-orange-50 p-4" aria-label={t("Local marketplace introduction", "स्थानीय बाज़ार परिचय")}>
+        <section className="lm-customer-hero lm-customer-auth-hero mt-4 overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-100 via-white to-orange-50 p-4" aria-label={t("Local marketplace introduction", "स्थानीय बाज़ार परिचय")}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0"><p className="text-[9px] font-black uppercase tracking-[.18em] text-orange-600">{role === "customer" ? t("YOUR NEIGHBOURHOOD BAZAAR", "आपके पड़ोस का बाज़ार") : t("PROVIDER REGISTRATION", "सेवा प्रदाता पंजीकरण")}</p><h1 className="mt-1 text-lg font-black leading-tight text-blue-950 sm:text-xl">{role === "customer" ? t("Your City's Local Online Market", "आपके शहर का अपना ऑनलाइन बाज़ार") : t("List your shop, service, or skill", "अपनी दुकान, सेवा या कौशल सूचीबद्ध करें")}</h1></div>
-            <div className="grid h-16 w-20 shrink-0 place-items-center rounded-2xl bg-white text-4xl shadow-sm" aria-hidden="true">{role === "customer" ? "🏪🛍️" : "🧰🏪"}</div>
+            <div className="lm-customer-hero-art grid h-16 w-20 shrink-0 place-items-center rounded-2xl bg-white text-4xl shadow-sm" aria-hidden="true">{role === "customer" ? "🏪🛍️" : "🧰🏪"}</div>
           </div>
-          {role === "customer" && <div className="mt-3 flex flex-wrap gap-1.5" aria-label={t("Popular local categories", "लोकप्रिय स्थानीय श्रेणियां")}>
+          {role === "customer" && <div className="lm-customer-hero-categories mt-3 flex flex-wrap gap-1.5" aria-label={t("Popular local categories", "लोकप्रिय स्थानीय श्रेणियां")}>
             {[{ icon: "👩‍🏫", label: t("Teacher", "शिक्षक") }, { icon: "🧹", label: t("Cleaner", "सफ़ाईकर्मी") }, { icon: "🪚", label: t("Carpenter", "बढ़ई") }, { icon: "🛵", label: t("Delivery Boy", "डिलीवरी कर्मी") }, { icon: "🍗", label: t("Chicken Shop", "चिकन दुकान") }, { icon: "🐟", label: t("Fish Shop", "मछली दुकान") }].map((item) => <span key={item.label} className="rounded-full border border-white bg-white/85 px-2 py-1 text-[9px] font-bold text-slate-700 shadow-sm"><span aria-hidden="true">{item.icon} </span>{item.label}</span>)}
           </div>}
         </section>
 
-        <div className="mt-5 flex items-center justify-between gap-2">
-          <div><p className="text-[10px] font-black uppercase tracking-[.17em] text-blue-700">{role === "customer" ? t("CUSTOMER ACCESS", "ग्राहक प्रवेश") : t("PROVIDER ACCESS", "प्रदाता प्रवेश")}</p><h2 id="login-title" className="mt-1 text-xl font-black tracking-tight text-slate-950">{title}</h2></div>
+        <div className="lm-customer-auth-heading mt-5 flex items-center justify-between gap-2">
+          <div><p className="text-[10px] font-black uppercase tracking-[.17em] text-blue-700">{role === "customer" ? t("CUSTOMER ACCESS", "ग्राहक प्रवेश") : t("PROVIDER ACCESS", "प्रदाता प्रवेश")}</p><h2 id="login-title" className="lm-customer-auth-title mt-1 text-xl font-black tracking-tight text-slate-950">{title}</h2></div>
           <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-800">🔒 {t("Secure", "सुरक्षित")}</span>
         </div>
 
@@ -276,7 +276,7 @@ export default function LoginForm() {
           </div>
         ) : <button type="button" onClick={() => chooseFlow("signin")} className="mt-3 text-sm font-bold text-blue-800 underline">{t("Back to Sign In", "साइन इन पर वापस जाएं")}</button>}
 
-        <div className="mt-4 space-y-3.5">
+        <div className="lm-customer-auth-form mt-4 space-y-3.5">
           {flow === "forgot" && <p className="text-sm text-slate-600">{t("Enter your registered email and new password.", "अपना पंजीकृत ईमेल और नया पासवर्ड लिखें।")}</p>}
           <label className="lm-field">
             <span>{t("Email ID", "ईमेल पता")}</span>
@@ -298,11 +298,11 @@ export default function LoginForm() {
                 <span>{t("Create Password", "पासवर्ड बनाएं")} <em className="font-normal text-slate-500">{t("(at least 6 characters)", "(कम से कम 6 अक्षर)")}</em></span>
                 <div className="relative"><input className="pr-20" type={showPassword ? "text" : "password"} autoComplete="new-password" value={createPassword} onChange={(event) => setCreatePassword(event.target.value)} placeholder={t("At least 6 characters", "कम से कम 6 अक्षर")} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-bold text-blue-700">{showPassword ? t("Hide", "छिपाएं") : t("Show", "दिखाएं")}</button></div>
               </label>
-              <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-3">
-                <p className="mb-2 text-center text-xs font-extrabold text-blue-950">{t("Enter the 6-digit email code", "ईमेल पर आया 6 अंकों का कोड लिखें")}</p>
+              <div className="lm-customer-auth-otp rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-3">
+                <p className="lm-customer-auth-otp-title mb-2 text-center text-xs font-extrabold text-blue-950">{t("Enter the 6-digit email code", "ईमेल पर आया 6 अंकों का कोड लिखें")}</p>
                 <OtpInput value={otp} onChange={setOtp} disabled={loading || !otpReady} hasError={!!error} autoFocus={otpReady} />
               </div>
-              <button type="button" onClick={() => void verify()} disabled={!otpReady || otp.length !== 6 || loading || !createPasswordValid} className="lm-primary-button flex items-center justify-center gap-2"><span aria-hidden="true">＋</span>{loading ? t("Checking…", "जाँच हो रही है…") : t("Create Account", "खाता बनाएं")}</button>
+              <button type="button" onClick={() => void verify()} disabled={!otpReady || otp.length !== 6 || loading || !createPasswordValid} className="lm-primary-button lm-customer-auth-create flex items-center justify-center gap-2"><span aria-hidden="true">＋</span>{loading ? t("Checking…", "जाँच हो रही है…") : t("Create Account", "खाता बनाएं")}</button>
             </>
           )}
 
