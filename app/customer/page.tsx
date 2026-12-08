@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CustomerNav } from "@/components/Nav";
 import ShopCard from "@/components/ShopCard";
+import MoreMenu from "@/components/MoreMenu";
 import { Badge, SkeletonList } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import { useLocation } from "@/lib/useLocation";
@@ -54,7 +55,6 @@ export default function CustomerHome() {
   const [hits, setHits] = useState<PriceHit[]>([]);
   const [loading, setLoading] = useState(true);
   const [likes, setLikes] = useState<Set<string>>(new Set());
-  const [menu, setMenu] = useState(false);
   const [catFilter, setCatFilter] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [isOwner, setIsOwner] = useState(false);
@@ -174,7 +174,23 @@ export default function CustomerHome() {
     <div className="pb-24">
       {/* Top bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-blue-700 px-3 py-3 text-white">
-        <button onClick={() => setMenu(true)} aria-label="Menu / मेनू" className="text-2xl">☰</button>
+        <MoreMenu userName={name} triggerClassName="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-bold text-white hover:bg-blue-600" >
+          {(close) => (
+            <section className="mt-4 border-t border-slate-200 pt-4">
+              <h3 className="text-sm font-bold text-gray-500">{t("CATEGORIES", "श्रेणियां")}</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {[...SHOP_CATEGORIES, ...SERVICE_CATEGORIES].map((c) => (
+                  <li key={c.id}>
+                    <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-blue-50"
+                      onClick={() => { setQuery(""); setFilter("all"); setCatFilter(c.id); close(); }}>
+                      {categoryLabel(c.id, language)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </MoreMenu>
         <span className="font-bold">Local Market <span className="text-sm font-normal">लोकल मार्केट</span></span>
         <span className="flex gap-3 text-xl">
           <Link href="/customer/orders" aria-label="Notifications / सूचना">🔔</Link>
@@ -316,27 +332,6 @@ export default function CustomerHome() {
           </>
         )}
       </section>
-
-      {/* Hamburger drawer */}
-      {menu && (
-        <div className="fixed inset-0 z-40 flex" onClick={() => setMenu(false)}>
-          <aside className="h-full w-72 overflow-y-auto bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <p className="text-lg font-bold">👤 {name || "Guest / अतिथि"}</p>
-            <h3 className="mt-4 text-sm font-bold text-gray-500">CATEGORIES / श्रेणियां</h3>
-            <ul className="mt-2 space-y-1 text-sm">
-              {[...SHOP_CATEGORIES, ...SERVICE_CATEGORIES].map((c) => (
-                <li key={c.id}>
-                  <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-blue-50"
-                    onClick={() => { setQuery(""); setFilter("all"); setCatFilter(c.id); setMenu(false); }}>
-                    {categoryLabel(c.id, language)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-          <div className="flex-1 bg-black/40" />
-        </div>
-      )}
 
       <CustomerNav />
     </div>
