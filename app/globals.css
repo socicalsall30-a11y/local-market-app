@@ -17,6 +17,9 @@ body { background: #f3f4f6; color: #111827; font-family: system-ui, -apple-syste
 @keyframes lm-service-pan { from { transform: scale(1.04) translate3d(-1%, -1%, 0); } to { transform: scale(1.12) translate3d(1%, 1%, 0); } }
 
 .lm-login-card { position: relative; width: min(100%, 31rem); max-height: calc(100svh - 3rem); overflow-y: auto; padding: clamp(1.25rem, 4vw, 2.25rem); border: 1px solid rgba(255,255,255,.75); z-index: 1; }
+.lm-customer-auth-shell { background: radial-gradient(circle at 10% 8%, rgba(147,217,255,.75), transparent 32%), radial-gradient(circle at 94% 88%, rgba(253,186,116,.35), transparent 30%), linear-gradient(145deg, #eff8ff, #fffaf5 65%, #fff); }
+.lm-customer-auth-card { width: min(100%, 35rem); border-color: rgba(219,234,254,.9); box-shadow: 0 22px 70px rgba(30,64,175,.18); }
+.lm-customer-hero { box-shadow: inset 0 1px rgba(255,255,255,.8); }
 .lm-login-kicker { color: #111827; font-size: .68rem; font-weight: 900; letter-spacing: .18em; }
 .lm-back-link { color: #374151; font-size: .8rem; font-weight: 700; }
 .lm-back-link:hover { color: #000; }

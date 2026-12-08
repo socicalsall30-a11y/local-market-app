@@ -6,8 +6,8 @@ import { DeveloperCredit, LanguageSwitcher, useLanguage } from "./LanguageProvid
 export default function GlobalChrome() {
   const pathname = usePathname();
   const { t } = useLanguage();
-  const isLogin = pathname === "/login" || pathname === "/";
-  if (isLogin) return null;
+  const hasOwnHeader = ["/", "/login", "/shop-services", "/register"].includes(pathname);
+  if (hasOwnHeader) return null;
 
   return (
     <>

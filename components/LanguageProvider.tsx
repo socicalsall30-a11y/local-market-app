@@ -21,10 +21,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem(LANGUAGE_KEY);
       if (saved === "en" || saved === "hi") setLanguageState(saved);
+      else localStorage.setItem(LANGUAGE_KEY, "en");
     } catch {
       // Storage may be unavailable in private browsing; English remains the safe default.
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   function setLanguage(next: Language) {
     setLanguageState(next);
@@ -54,5 +59,6 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
 }
 
 export function DeveloperCredit({ className = "" }: { className?: string }) {
-  return <p className={`font-mono text-[10px] font-normal tracking-wide text-slate-400 ${className}`}>Developed by Chandan Sharma</p>;
+  const { t } = useLanguage();
+  return <p className={`font-mono text-[10px] font-normal tracking-wide text-slate-400 ${className}`}>{t("Developed by Chandan Sharma", "निर्माता: चंदन शर्मा")}</p>;
 }

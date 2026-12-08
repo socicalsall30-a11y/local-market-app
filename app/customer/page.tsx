@@ -8,14 +8,16 @@ import MoreMenu from "@/components/MoreMenu";
 import { Badge, SkeletonList } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import { useLocation } from "@/lib/useLocation";
-import { SHOP_CATEGORIES, SERVICE_CATEGORIES, isServiceCategory, categoryLabel } from "@/lib/categories";
+import { SHOP_CATEGORIES, SERVICE_CATEGORIES, ALL_CATEGORIES, isServiceCategory, categoryLabel } from "@/lib/categories";
 import { ITEM_BY_ID } from "@/lib/items";
 import { looksLikeService, matchItems } from "@/lib/search";
 import { deliveryBadge } from "@/lib/delivery";
+import { formatDistanceAway } from "@/lib/distance";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { NearbyShop, ShopItemRow } from "@/lib/types";
 
 type Filter = "all" | "free" | "mistri" | "chicken" | "general_store" | "veg";
+type Radius = 2 | 5 | 10 | "all";
 
 const ICONS: { id: Filter; icon: string; en: string; hi: string }[] = [
   { id: "free", icon: "🚚", en: "1-2 KM Free Delivery", hi: "फ्री डिलीवरी" },
@@ -46,8 +48,8 @@ function itemName(id: string, en: string | null | undefined, hi: string | null |
 export default function CustomerHome() {
   const router = useRouter();
   const { language, t } = useLanguage();
-  const { coords, source, loading: locLoading, retry } = useLocation();
-  const [radius, setRadius] = useState<1 | 2>(2);
+  const { coords, source, loading: locLoading, error: locError, errorCode: locErrorCode, retry } = useLocation();
+  const [radius, setRadius] = useState<Radius>(2);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [shops, setShops] = useState<NearbyShop[]>([]);
@@ -65,9 +67,18 @@ export default function CustomerHome() {
   // ---- who am I + likes + banner ----
   useEffect(() => {
     (async () => {
+      let requestedCategory: string | null = null;
+      try {
+        requestedCategory = new URLSearchParams(window.location.search).get("category") || localStorage.getItem("lm_customer_category");
+        if (requestedCategory && ALL_CATEGORIES.some((category) => category.id === requestedCategory)) setCatFilter(requestedCategory);
+      } catch { /* category filtering is optional */ }
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) { router.replace("/"); return; }
+      if (!session) {
+        const next = requestedCategory ? `?role=customer&category=${encodeURIComponent(requestedCategory)}` : "?role=customer";
+        router.replace(`/login${next}`);
+        return;
+      }
       const [{ data: p }, { data: f }, { data: b }] = await Promise.all([
         sb.from("profiles").select("name,role").eq("id", session.user.id).maybeSingle(),
         sb.from("favorites").select("shop_id").eq("user_id", session.user.id),
@@ -81,14 +92,26 @@ export default function CustomerHome() {
 
   // ---- nearby shops + latest products ----
   const load = useCallback(async () => {
-    if (!coords) return;
+    if (!coords) {
+      setShops([]);
+      setLatest([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const sb = getSupabase();
-    const args = { p_lat: coords.lat, p_lng: coords.lng, p_radius_km: radius };
-    const [s, l] = await Promise.all([sb.rpc("nearby_shops", args), sb.rpc("latest_products", args)]);
-    setShops((s.data ?? []) as NearbyShop[]);
-    setLatest((l.data ?? []) as Latest[]);
-    setLoading(false);
+    const args = { p_lat: coords.lat, p_lng: coords.lng, p_radius_km: radius === "all" ? 20040 : radius };
+    try {
+      const [s, l] = await Promise.all([sb.rpc("nearby_shops", args), sb.rpc("latest_products", args)]);
+      const verifiedNearest = ((s.data ?? []) as NearbyShop[])
+        .filter((shop) => shop.verified === true)
+        .sort((a, b) => Number(a.distance_km) - Number(b.distance_km));
+      setShops(verifiedNearest);
+      const visibleIds = new Set(verifiedNearest.map((shop) => shop.id));
+      setLatest(((l.data ?? []) as Latest[]).filter((item) => visibleIds.has(item.shop_id)));
+    } finally {
+      setLoading(false);
+    }
   }, [coords, radius]);
 
   useEffect(() => { load(); }, [load]);
@@ -127,7 +150,8 @@ export default function CustomerHome() {
     return shops
       .filter((s) => s.categories.some((c) => (serviceCatIds.length ? serviceCatIds.includes(c) : isServiceCategory(c))))
       .sort((a, b) =>
-        Number(b.avg_rating) - Number(a.avg_rating) || // 5-star -> 1-star
+        Number(a.distance_km) - Number(b.distance_km) ||
+        Number(b.avg_rating) - Number(a.avg_rating) ||
         Number(b.rating_count) - Number(a.rating_count) ||
         (Number(a.service_price ?? 1e9) - Number(b.service_price ?? 1e9)));
   }, [serviceSearch, serviceCatIds, shops]);
@@ -135,16 +159,21 @@ export default function CustomerHome() {
   // ---- icon filters ----
   const filtered = useMemo(() => {
     const hasService = (s: NearbyShop) => s.categories.some(isServiceCategory);
-    if (catFilter) return shops.filter((s) => s.categories.includes(catFilter)).sort((a, b) => Number(b.avg_rating) - Number(a.avg_rating));
+    if (catFilter) return shops.filter((s) => s.categories.includes(catFilter)).sort((a, b) => Number(a.distance_km) - Number(b.distance_km));
     switch (filter) {
       case "free": return shops.filter((s) => s.free_delivery_min != null && !hasService(s));
-      case "mistri": return shops.filter(hasService).sort((a, b) => Number(b.avg_rating) - Number(a.avg_rating));
+      case "mistri": return shops.filter(hasService).sort((a, b) => Number(a.distance_km) - Number(b.distance_km));
       case "chicken": return shops.filter((s) => s.categories.includes("chicken"));
       case "general_store": return shops.filter((s) => s.categories.includes("general_store"));
       case "veg": return shops.filter((s) => s.categories.includes("sabzi"));
       default: return shops;
     }
   }, [shops, filter, catFilter]);
+
+  const radiusLabel = radius === "all" ? t("All Areas", "सभी इलाके") : t(`Within ${radius} km`, `${radius} किमी के अंदर`);
+  const radiusSummary = radius === "all"
+    ? { en: "All Areas", hi: "सभी इलाके" }
+    : { en: `${radius} km`, hi: `${radius} किमी` };
 
   async function toggleLike(shopId: string) {
     const sb = getSupabase();
@@ -204,28 +233,53 @@ export default function CustomerHome() {
         </Link>
       )}
 
-      {/* 2 km radius banner */}
-      <div className="mx-4 mt-3 flex items-center justify-between rounded-xl bg-blue-50 p-3 text-sm">
-        <div>
-          📍 <b>{radius} KM Radius / {radius} किमी दायरा</b>
-          <div className="text-xs text-gray-600">
-            {locLoading ? "Finding location… / लोकेशन खोज रहे हैं…" : coords ? (source === "gps" ? "GPS ✔" : "Saved address / सेव्ड पता") : "Location off / लोकेशन बंद"}
+      {coords && (
+        <div className="mx-4 mt-3 rounded-2xl border border-blue-100 bg-blue-50 p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-extrabold text-blue-950">📍 {radiusLabel}</p>
+              <p className="mt-0.5 text-[11px] text-slate-600">
+                {source === "gps" ? t("Current GPS location", "वर्तमान जीपीएस स्थान") : t("Using saved profile location", "सहेजे गए प्रोफ़ाइल स्थान का उपयोग हो रहा है")} · {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+              </p>
+            </div>
+            <button type="button" onClick={() => void retry()} disabled={locLoading} className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-800 disabled:opacity-60">
+              {locLoading ? t("Finding location…", "स्थान खोजा जा रहा है…") : t("Refresh location", "स्थान अपडेट करें")}
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {([2, 5, 10, "all"] as Radius[]).map((value) => {
+              const active = radius === value;
+              const label = value === "all" ? t("All Areas", "सभी इलाके") : t(`Within ${value} km`, `${value} किमी के अंदर`);
+              return <button key={String(value)} type="button" onClick={() => setRadius(value)} aria-pressed={active} className={`rounded-full px-2 py-2 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${active ? "bg-blue-700 text-white shadow" : "bg-white text-blue-800 hover:bg-blue-100"}`}>{label}</button>;
+            })}
           </div>
         </div>
-        <div className="flex gap-1">
-          {[1, 2].map((r) => (
-            <button key={r} onClick={() => setRadius(r as 1 | 2)}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${radius === r ? "bg-blue-700 text-white" : "bg-white text-blue-700"}`}>
-              {r} KM
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {!locLoading && !coords && (
-        <div className="m-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-          Allow location to see shops near you. / पास की दुकानें देखने के लिए लोकेशन की अनुमति दें।
-          <button onClick={retry} className="mt-2 block rounded-lg bg-amber-600 px-3 py-2 font-semibold text-white">Try again / फिर कोशिश करें</button>
+        <div className="m-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" role="status">
+          {locErrorCode === 1 ? (
+            <>
+              <p className="font-extrabold">Location access is blocked in your browser.</p>
+              <p className="mt-1 text-xs">Tap the Lock/Settings icon in the top address bar → Permissions → Location → Allow, then tap Retry GPS.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-extrabold">{locError || t("Allow location to find nearby shops and services.", "पास की दुकानें और सेवाएं खोजने के लिए स्थान की अनुमति दें।")}</p>
+              <p className="mt-1 text-xs">{t("No radius filter is applied until a valid location is available.", "सही स्थान मिलने तक दूरी का फ़िल्टर लागू नहीं होगा।")}</p>
+            </>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => void retry()} className="rounded-lg bg-amber-700 px-3 py-2 font-semibold text-white">{t("Retry GPS", "जीपीएस फिर से आज़माएं")}</button>
+            <Link href="/customer/profile" className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold text-amber-950">{t("Check saved location", "सहेजा गया स्थान देखें")}</Link>
+          </div>
+        </div>
+      )}
+
+      {coords && radius === 2 && !loading && shops.length < 2 && (
+        <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2.5 text-xs text-orange-950 sm:text-sm">
+          <p className="font-semibold">{t("Showing shops within 2 km. Expand to 5 km or All Areas to see more.", "2 किमी के अंदर की दुकानें दिख रही हैं। और देखने के लिए 5 किमी या सभी इलाके चुनें।")}</p>
+          <button type="button" onClick={() => setRadius(5)} className="shrink-0 rounded-lg bg-orange-500 px-3 py-2 font-extrabold text-white hover:bg-orange-600">{t("Expand to 5 km", "5 किमी तक बढ़ाएं")}</button>
         </div>
       )}
 
@@ -294,7 +348,7 @@ export default function CustomerHome() {
             <h2 className="font-bold">{t("Cheapest first ↑", "सबसे सस्ता पहले ↑")} <span className="text-sm font-normal text-gray-600">({hits.length})</span></h2>
             {itemIds.length === 0 && <p className="text-sm text-gray-500">{t("No such item in list. Try Hindi or English name.", "यह सामान सूची में नहीं है। हिंदी या अंग्रेज़ी नाम से खोजें।")}</p>}
             {itemIds.length > 0 && hits.length === 0 && !loading && (
-              <p className="text-sm text-gray-500">No shop within {radius} KM has this in stock. / {radius} किमी में किसी दुकान पर उपलब्ध नहीं।</p>
+              <p className="text-sm text-gray-500">{t(`No shop within ${radiusSummary.en} has this in stock.`, `${radiusSummary.hi} में किसी दुकान पर यह सामान उपलब्ध नहीं है।`)}</p>
             )}
             {hits.map((h, idx) => (
               <Link key={h.shop_id + h.item_id} href={`/customer/shop/${h.shop_id}`} className="block rounded-2xl border bg-white p-3 shadow-sm">
@@ -303,7 +357,7 @@ export default function CustomerHome() {
                   {idx === 0 && <Badge color="green">🏆 {t("Lowest", "सबसे सस्ता")}</Badge>}
                 </div>
                 <div className="text-2xl font-extrabold text-green-700">₹{h.price} <span className="text-sm font-semibold text-gray-600">/ {h.unit}</span></div>
-                <div className="text-sm">🏪 {h.shop.name} · {h.shop.distance_km.toFixed(1)} km · ⏱ ~{h.shop.delivery_minutes} min</div>
+                <div className="text-sm">🏪 {h.shop.name} · 📍 {formatDistanceAway(Number(h.shop.distance_km), language)} · ⏱ ~{h.shop.delivery_minutes} min</div>
                 <div className="mt-1 text-xs font-semibold text-blue-700">🚚 {deliveryBadge(h.shop, language)}</div>
               </Link>
             ))}
@@ -326,7 +380,7 @@ export default function CustomerHome() {
               {catFilter ? categoryLabel(catFilter, language) : filter === "all" ? t("Nearby Shops & Services", "पास की दुकानें और सेवाएं") : (() => { const selected = ICONS.find((i) => i.id === filter); return selected ? t(selected.en, selected.hi) : ""; })()}
             </h2>
             {!loading && coords && filtered.length === 0 && (
-              <p className="text-sm text-gray-500">Nothing found within {radius} KM. / {radius} किमी में कुछ नहीं मिला।</p>
+              <p className="text-sm text-gray-500">{t(`Nothing found within ${radiusSummary.en}.`, `${radiusSummary.hi} में कुछ नहीं मिला।`)}</p>
             )}
             {filtered.map((s) => <ShopCard key={s.id} shop={s} liked={likes.has(s.id)} onToggleLike={toggleLike} />)}
           </>

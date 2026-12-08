@@ -1,45 +1,61 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { getPosition, Coords } from "./geo";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useHyperlocalGPS } from "@/hooks/useHyperlocalGPS";
+import { isValidCoords, type Coords } from "./geo";
 import { getSupabase } from "./supabase";
 
-// Customer location: GPS first, then saved profile / shop location. Cached for the session.
+/** GPS first, then the signed-in customer's saved profile coordinates. */
 export function useLocation() {
-  const [coords, setCoords] = useState<Coords | null>(null);
-  const [source, setSource] = useState<"gps" | "saved" | null>(null);
-  const [loading, setLoading] = useState(true);
+  const gps = useHyperlocalGPS();
+  const gpsFresh = gps.timestamp != null && Date.now() - gps.timestamp >= 0 && Date.now() - gps.timestamp <= 15 * 60 * 1000;
+  const currentGpsCoords = gps.coords && gpsFresh ? gps.coords : null;
+  const [savedCoords, setSavedCoords] = useState<Coords | null>(null);
+  const [fallbackLoading, setFallbackLoading] = useState(false);
+  const fallbackAttempted = useRef(false);
 
-  const detect = useCallback(async () => {
-    setLoading(true);
-    const gps = await getPosition();
-    if (gps) {
-      setCoords(gps);
-      setSource("gps");
-      setLoading(false);
-      return;
-    }
-    const sb = getSupabase();
-    const { data: { session } } = await sb.auth.getSession();
-    if (session) {
-      const { data: p } = await sb.from("profiles").select("lat,lng").eq("id", session.user.id).maybeSingle();
-      if (p?.lat != null && p?.lng != null) {
-        setCoords({ lat: p.lat, lng: p.lng });
-        setSource("saved");
-        setLoading(false);
-        return;
+  const loadSavedLocation = useCallback(async () => {
+    if (fallbackAttempted.current || currentGpsCoords) return;
+    fallbackAttempted.current = true;
+    setFallbackLoading(true);
+    try {
+      const sb = getSupabase();
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      const { data: profile } = await sb.from("profiles").select("lat,lng").eq("id", session.user.id).maybeSingle();
+      if (profile && isValidCoords({ lat: profile.lat, lng: profile.lng })) {
+        setSavedCoords({ lat: profile.lat, lng: profile.lng });
       }
-      const { data: s } = await sb.from("shops").select("lat,lng").eq("owner_id", session.user.id).maybeSingle();
-      if (s?.lat != null && s?.lng != null) {
-        setCoords({ lat: s.lat, lng: s.lng });
-        setSource("saved");
-      }
+    } catch {
+      // A saved-location lookup is best-effort; the UI still offers GPS retry.
+    } finally {
+      setFallbackLoading(false);
     }
-    setLoading(false);
-  }, []);
+  }, [currentGpsCoords]);
 
   useEffect(() => {
-    detect();
-  }, [detect]);
+    if (!gps.loading && !currentGpsCoords) void loadSavedLocation();
+    if (currentGpsCoords) {
+      fallbackAttempted.current = true;
+      setSavedCoords(null);
+    }
+  }, [currentGpsCoords, gps.loading, loadSavedLocation]);
 
-  return { coords, source, loading, retry: detect };
+  const retry = useCallback(async () => {
+    fallbackAttempted.current = false;
+    setSavedCoords(null);
+    await gps.retry();
+    // The hook updates its state after retry; its effect will then use the saved fallback if needed.
+  }, [gps.retry]);
+
+  const coords = currentGpsCoords ?? savedCoords;
+  const source = currentGpsCoords ? "gps" : savedCoords ? "saved" : null;
+  return {
+    coords,
+    source,
+    loading: gps.loading || fallbackLoading,
+    error: gps.error,
+    errorCode: gps.errorCode,
+    retry,
+  };
 }

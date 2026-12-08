@@ -3,6 +3,7 @@ import Link from "next/link";
 import { NearbyShop } from "@/lib/types";
 import { categoryLabel, isServiceCategory } from "@/lib/categories";
 import { deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
+import { formatDistanceAway } from "@/lib/distance";
 import { Badge, Stars } from "./ui";
 import { useLanguage } from "./LanguageProvider";
 
@@ -41,7 +42,11 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
               {liked ? "❤️" : "🤍"}
             </button>
           </div>
-          <p className="truncate text-xs text-gray-600">{shop.owner_name} · {shop.distance_km.toFixed(1)} km</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
+            <span className="truncate">{shop.owner_name}</span>
+            <span aria-hidden="true">·</span>
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-bold text-blue-800">📍 {formatDistanceAway(Number(shop.distance_km), language)}</span>
+          </div>
           <div className="mt-1 flex flex-wrap gap-1">
             {shop.categories.slice(0, 3).map((c) => (
               <Badge key={c} color={isServiceCategory(c) ? "amber" : "blue"}>{categoryLabel(c, language)}</Badge>

@@ -29,7 +29,7 @@ export default function MoreMenu({ userName, triggerClassName, children }: Props
   function chooseRole(role: "customer" | "shop_owner") {
     try { localStorage.setItem(ROLE_KEY, role); } catch { /* ignore */ }
     close();
-    router.push("/login");
+    router.push(role === "customer" ? "/login?role=customer" : "/shop-services");
   }
 
   return (
@@ -88,17 +88,17 @@ export default function MoreMenu({ userName, triggerClassName, children }: Props
               <h3 id="lm-about-title" className="font-extrabold text-slate-900">{t("About Us", "हमारे बारे में")}</h3>
               <p className="mt-1 text-sm text-slate-600">{t("Local Market helps customers find nearby shops, services, and workers.", "लोकल मार्केट ग्राहकों को पास की दुकानें, सेवाएं और कामगार खोजने में मदद करता है।")}</p>
               <address className="mt-2 not-italic text-sm text-slate-700"><b>{t("Address:", "पता:")}</b> NOIDA, UP, India</address>
-              <a className="mt-2 block break-all text-sm font-semibold text-blue-700 underline" href="mailto:socicalsall30@gmail.com">Email ID: socicalsall30@gmail.com</a>
+              <a className="mt-2 block break-all text-sm font-semibold text-blue-700 underline" href="mailto:socicalsall30@gmail.com">{t("Email ID:", "ईमेल पता:")} socicalsall30@gmail.com</a>
               <a className="mt-1 block text-sm font-semibold text-blue-700 underline" href="tel:+919147725191">{t("Phone Number:", "फोन नंबर:")} +91 91477 25191</a>
-              <a className="mt-1 block text-sm font-semibold text-green-700 underline" href="https://wa.me/919147725191" target="_blank" rel="noopener noreferrer">{t("WhatsApp Number:", "WhatsApp नंबर:")} +91 91477 25191</a>
+              <a className="mt-1 block text-sm font-semibold text-green-700 underline" href="https://wa.me/919147725191" target="_blank" rel="noopener noreferrer">{t("WhatsApp Number:", "व्हाट्सऐप नंबर:")} +91 91477 25191</a>
             </section>
 
             <section className="mt-3 rounded-2xl border border-green-200 bg-green-50 p-3" aria-labelledby="lm-care-title">
               <h3 id="lm-care-title" className="font-extrabold text-slate-900">{t("Customer Care", "ग्राहक सहायता")}</h3>
-              <a className="mt-2 block text-sm font-semibold text-blue-700 underline" href="tel:+919147725191">{t("Customer Care Number:", "Customer Care नंबर:")} +91 91477 25191</a>
+              <a className="mt-2 block text-sm font-semibold text-blue-700 underline" href="tel:+919147725191">{t("Customer Care Number:", "ग्राहक सहायता नंबर:")} +91 91477 25191</a>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <a className="rounded-xl bg-blue-700 px-3 py-2 text-center text-xs font-bold text-white" href="tel:+919147725191">{t("Call Support", "कॉल सहायता")}</a>
-                <a className="rounded-xl bg-green-600 px-3 py-2 text-center text-xs font-bold text-white" href="https://wa.me/919147725191" target="_blank" rel="noopener noreferrer">{t("WhatsApp Support", "WhatsApp सहायता")}</a>
+                <a className="rounded-xl bg-green-600 px-3 py-2 text-center text-xs font-bold text-white" href="https://wa.me/919147725191" target="_blank" rel="noopener noreferrer">{t("WhatsApp Support", "व्हाट्सऐप सहायता")}</a>
               </div>
               <a className="mt-2 block break-all text-xs font-semibold text-blue-700 underline" href="mailto:socicalsall30@gmail.com">socicalsall30@gmail.com</a>
             </section>

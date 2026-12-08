@@ -33,11 +33,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi">
+    <html lang="en">
       <body>
         <ServiceWorkerRegister />
         <LanguageProvider>
-          <div className="mx-auto min-h-screen w-full max-w-md bg-white shadow-sm">{children}</div>
+          <div className="min-h-screen w-full bg-white">{children}</div>
           <GlobalChrome />
         </LanguageProvider>
       </body>
