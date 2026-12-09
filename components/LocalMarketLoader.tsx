@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type LoaderGroup = "transport" | "education" | "repair" | "laundry" | "food" | "grocery";
 const groups: LoaderGroup[] = ["transport", "education", "repair", "laundry", "food", "grocery"];
 
-function GroupIcon({ group }: { group: LoaderGroup }) {
+function GroupPaths({ group }: { group: LoaderGroup }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   if (group === "transport") return <><path {...common} d="M5 14h14l-1.2-5.2A2 2 0 0 0 15.8 7H8.2a2 2 0 0 0-2 1.8L5 14Z" /><path {...common} d="M7 14v3m10-3v3M7 11h10" /><circle {...common} cx="8" cy="17" r="1.5" /><circle {...common} cx="16" cy="17" r="1.5" /></>;
   if (group === "education") return <><path {...common} d="m3 9 9-4 9 4-9 4-9-4Z" /><path {...common} d="M7 11v4c2.7 2 7.3 2 10 0v-4M21 10v5" /></>;
@@ -17,6 +17,10 @@ function GroupIcon({ group }: { group: LoaderGroup }) {
 
 function PinIcon() {
   return <svg className="lm-circular-loader-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="12" cy="9" r="2.5" fill="currentColor" /></svg>;
+}
+
+function GroupIcon({ group }: { group: LoaderGroup }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><GroupPaths group={group} /></svg>;
 }
 
 export default function LocalMarketLoader({ label = "Loading" }: { label?: string }) {

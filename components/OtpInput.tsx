@@ -11,12 +11,13 @@ interface Props {
 }
 
 // 6 separate numeric boxes with paste + SMS/email autofill support.
-export default function OtpInput({ value, onChange, length = 6, disabled, hasError, autoFocus = false }: Props) {
+export default function OtpInput({ value, onChange, length = 6, disabled, hasError, autoFocus = true }: Props) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
     if (autoFocus) refs.current[0]?.focus();
-  }, [autoFocus]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setAt = (i: number, d: string) => {
     const chars = value.padEnd(length, " ").split("");
@@ -48,9 +49,9 @@ export default function OtpInput({ value, onChange, length = 6, disabled, hasErr
     else if (e.key === "ArrowRight" && i < length - 1) refs.current[i + 1]?.focus();
   };
 
-  const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "").slice(0, length);
+    const digits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
     if (digits) {
       onChange(digits);
       refs.current[Math.min(digits.length, length - 1)]?.focus();
@@ -58,7 +59,7 @@ export default function OtpInput({ value, onChange, length = 6, disabled, hasErr
   };
 
   return (
-    <div className="flex justify-center gap-2 sm:gap-3" role="group" aria-label="6-digit OTP" onPaste={handlePaste}>
+    <div className="flex justify-center gap-2 sm:gap-3" role="group" aria-label="6-digit OTP">
       {Array.from({ length }).map((_, i) => (
         <input
           key={i}
@@ -74,6 +75,7 @@ export default function OtpInput({ value, onChange, length = 6, disabled, hasErr
           value={value[i] ?? ""}
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
+          onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
           aria-label={`Digit ${i + 1}`}
           className={`h-12 w-11 rounded-xl border-2 text-center text-xl font-bold outline-none transition sm:h-14 sm:w-12

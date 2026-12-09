@@ -1,6 +1,8 @@
 "use client";
 
+import { useLanguage } from "./LanguageProvider";
 export function Stars({ value, count }: { value: number; count?: number }) {
+  const { language, bi } = useLanguage();
   const full = Math.round(value);
   return (
     <span className="inline-flex items-center gap-1 text-sm" aria-label={`${value} stars`}>
@@ -9,7 +11,7 @@ export function Stars({ value, count }: { value: number; count?: number }) {
         <span className="text-gray-300">{"★".repeat(5 - full)}</span>
       </span>
       <span className="text-xs text-gray-600">
-        {value > 0 ? value.toFixed(1) : "New / नया"}
+        {value > 0 ? value.toFixed(1) : bi("New / नया")}
         {count ? ` (${count})` : ""}
       </span>
     </span>

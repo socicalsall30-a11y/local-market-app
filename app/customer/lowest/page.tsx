@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CustomerNav } from "@/components/Nav";
@@ -7,7 +8,6 @@ import { getSupabase } from "@/lib/supabase";
 import { useLocation } from "@/lib/useLocation";
 import { ITEM_BY_ID } from "@/lib/items";
 import { telLink } from "@/lib/delivery";
-import { useLanguage } from "@/components/LanguageProvider";
 
 interface Low {
   item_id: string; custom_name_en: string | null; custom_name_hi: string | null;
@@ -15,7 +15,7 @@ interface Low {
 }
 
 export default function Lowest() {
-  const { language, t } = useLanguage();
+  const { language, bi } = useLanguage();
   const { coords, loading: locLoading } = useLocation();
   const [rows, setRows] = useState<Low[] | null>(null);
   const [q, setQ] = useState("");
@@ -40,12 +40,12 @@ export default function Lowest() {
 
   return (
     <div className="pb-24">
-      <header className="bg-green-700 px-4 py-3 font-bold text-white">{t("Today's Lowest Price", "आज का सबसे सस्ता भाव")}</header>
+      <header className="bg-green-700 px-4 py-3 font-bold text-white">{language === "hi" ? "आज का सबसे सस्ता भाव" : "Today&apos;s Lowest Price"}</header>
       <div className="p-4">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search item / सामान खोजें" className="w-full rounded-xl border-2 px-4 py-3" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={bi("Search item / सामान खोजें")} className="w-full rounded-xl border-2 px-4 py-3" />
       </div>
       {(locLoading || rows === null) && coords ? <SkeletonList /> : null}
-      {!locLoading && !coords && <p className="px-4 text-sm text-amber-800">Turn on location. / लोकेशन चालू करें।</p>}
+      {!locLoading && !coords && <p className="px-4 text-sm text-amber-800">{language === "hi" ? "लोकेशन चालू करें।" : "Turn on location."}</p>}
       <ul className="space-y-2 px-4">
         {shown.map((r) => {
           const it = ITEM_BY_ID.get(r.item_id);
@@ -53,18 +53,18 @@ export default function Lowest() {
             <li key={r.item_id + r.unit} className="flex items-center gap-3 rounded-xl border bg-white p-3">
               <span className="text-3xl">{it?.icon ?? "🛍️"}</span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">{it ? (language === "hi" ? it.hi : it.en) : (language === "hi" ? r.custom_name_hi || r.custom_name_en : r.custom_name_en || r.custom_name_hi)}</div>
+                <div className="truncate font-semibold">{it ? `${it.hi} (${it.en})` : `${r.custom_name_hi ?? ""} ${r.custom_name_en ?? ""}`}</div>
                 <Link href={`/customer/shop/${r.shop_id}`} className="text-xs text-blue-700 underline">🏪 {r.shop_name} · {r.distance_km.toFixed(1)} km</Link>
               </div>
               <div className="text-right">
                 <div className="text-lg font-extrabold text-green-700">₹{r.price}</div>
                 <div className="text-xs text-gray-500">/ {r.unit}</div>
               </div>
-              <a href={telLink(r.phone)} aria-label="Call / कॉल" className="text-xl">📞</a>
+              <a href={telLink(r.phone)} aria-label={bi("Call / कॉल")} className="text-xl">📞</a>
             </li>
           );
         })}
-        {rows !== null && shown.length === 0 && <li className="text-sm text-gray-500">No rates yet. / अभी कोई भाव नहीं।</li>}
+        {rows !== null && shown.length === 0 && <li className="text-sm text-gray-500">{language === "hi" ? "अभी कोई भाव नहीं।" : "No rates yet."}</li>}
       </ul>
       <CustomerNav />
     </div>

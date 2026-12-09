@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 import { ShopNav } from "@/components/Nav";
 import { Badge, SkeletonList } from "@/components/ui";
@@ -10,9 +11,9 @@ import type { OrderRow } from "@/lib/types";
 type Row = OrderRow & { profiles: { name: string; phone: string | null } | null };
 
 export default function ShopOrders() {
+  const { language, bi } = useLanguage();
   const { shop, loading } = useShop();
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     if (!shop) return;
@@ -27,35 +28,32 @@ export default function ShopOrders() {
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [shop]);
 
   async function setStatus(id: string, status: "accepted" | "cancelled" | "completed") {
-    setActionError(null);
-    const { error } = await getSupabase().rpc("shop_set_order_status", { p_order_id: id, p_status: status });
-    if (error) { setActionError(error.message); return; }
-    await load();
+    await getSupabase().rpc("shop_set_order_status", { p_order_id: id, p_status: status });
+    load();
   }
 
   if (loading) return <SkeletonList />;
 
   return (
     <div className="pb-24">
-      <header className="bg-blue-700 px-4 py-3 font-bold text-white">Orders / ऑर्डर</header>
-      {actionError && <p role="alert" className="mx-4 mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
+      <header className="bg-blue-700 px-4 py-3 font-bold text-white">{language === "hi" ? "ऑर्डर" : "Orders"}</header>
       {rows === null ? <SkeletonList /> : (
         <div className="space-y-3 p-4">
-          {rows.length === 0 && <p className="text-sm text-gray-500">No orders yet. / अभी कोई ऑर्डर नहीं।</p>}
+          {rows.length === 0 && <p className="text-sm text-gray-500">{language === "hi" ? "अभी कोई ऑर्डर नहीं।" : "No orders yet."}</p>}
           {rows.map((o) => (
             <div key={o.id} className="rounded-xl border bg-white p-3 text-sm shadow-sm">
               <div className="flex items-center justify-between">
                 <b>{o.profiles?.name ?? "Customer"}</b>
-                {o.status === "pending" && <Badge color="amber">New / नया</Badge>}
-                {o.status === "accepted" && <Badge color="blue">Accepted / स्वीकृत</Badge>}
-                {o.status === "completed" && <Badge color="green">Done / पूरा</Badge>}
-                {o.status === "cancelled" && <Badge color="red">Cancelled / रद्द</Badge>}
+                {o.status === "pending" && <Badge color="amber">{language === "hi" ? "नया" : "New"}</Badge>}
+                {o.status === "accepted" && <Badge color="blue">{language === "hi" ? "स्वीकृत" : "Accepted"}</Badge>}
+                {o.status === "completed" && <Badge color="green">{language === "hi" ? "पूरा" : "Done"}</Badge>}
+                {o.status === "cancelled" && <Badge color="red">{language === "hi" ? "रद्द" : "Cancelled"}</Badge>}
               </div>
-              <ul className="mt-1 text-xs text-gray-700">{o.items.map((l) => <li key={l.item_id}>{l.name} × {l.qty} = ₹{l.price * l.qty}</li>)}</ul>
+              <ul className="mt-1 text-xs text-gray-700">{o.items.map((l) => <li key={l.item_id}>{bi(l.name)} × {l.qty} = ₹{l.price * l.qty}</li>)}</ul>
               <div className="mt-1">
-                Total ₹{o.total} ({o.delivery_fee === 0 ? "delivery free / डिलीवरी फ्री" : `delivery ₹${o.delivery_fee}`}) · {o.payment_method === "COD" ? "Cash on Delivery / कैश" : "UPI on Delivery"}
+                Total ₹{o.total} ({o.delivery_fee === 0 ? bi("delivery free / डिलीवरी फ्री") : `delivery ₹${o.delivery_fee}`}) · {o.payment_method === "COD" ? bi("Cash on Delivery / कैश") : "UPI on Delivery"}
               </div>
-              <div className="text-xs text-gray-600">{o.delivery_type === "pickup" ? "🏃 Customer will pick up / ग्राहक खुद लेगा" : `📍 ${o.delivery_address ?? ""}`}</div>
+              <div className="text-xs text-gray-600">{o.delivery_type === "pickup" ? bi("🏃 Customer will pick up / ग्राहक खुद लेगा") : `📍 ${o.delivery_address ?? ""}`}</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {o.profiles?.phone && (
                   <>
@@ -65,11 +63,11 @@ export default function ShopOrders() {
                 )}
                 {o.status === "pending" && (
                   <>
-                    <button onClick={() => setStatus(o.id, "accepted")} className="rounded-lg bg-blue-700 px-3 py-1.5 text-white">Accept / स्वीकार</button>
-                    <button onClick={() => setStatus(o.id, "cancelled")} className="rounded-lg border border-red-500 px-3 py-1.5 text-red-600">Reject / रद्द</button>
+                    <button onClick={() => setStatus(o.id, "accepted")} className="rounded-lg bg-blue-700 px-3 py-1.5 text-white">{language === "hi" ? "स्वीकार" : "Accept"}</button>
+                    <button onClick={() => setStatus(o.id, "cancelled")} className="rounded-lg border border-red-500 px-3 py-1.5 text-red-600">{language === "hi" ? "रद्द" : "Reject"}</button>
                   </>
                 )}
-                {o.status === "accepted" && <button onClick={() => setStatus(o.id, "completed")} className="rounded-lg bg-green-600 px-3 py-1.5 text-white">Delivered / पूरा हुआ</button>}
+                {o.status === "accepted" && <button onClick={() => setStatus(o.id, "completed")} className="rounded-lg bg-green-600 px-3 py-1.5 text-white">{language === "hi" ? "पूरा हुआ" : "Delivered"}</button>}
               </div>
             </div>
           ))}

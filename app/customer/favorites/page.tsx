@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CustomerNav } from "@/components/Nav";
@@ -9,6 +10,7 @@ import { useLocation } from "@/lib/useLocation";
 import type { NearbyShop } from "@/lib/types";
 
 export default function Favorites() {
+  const { language, bi } = useLanguage();
   const { coords } = useLocation();
   const [shops, setShops] = useState<NearbyShop[] | null>(null);
   const [likes, setLikes] = useState<Set<string>>(new Set());
@@ -40,11 +42,11 @@ export default function Favorites() {
   return (
     <div className="pb-24">
       <header className="flex items-center gap-3 bg-blue-700 px-4 py-3 font-bold text-white">
-        <Link href="/customer">←</Link> Liked Shops / पसंदीदा लिस्ट
+        <Link href="/customer">←</Link> {language === "hi" ? "पसंदीदा लिस्ट" : "Liked Shops"}
       </header>
       {shops === null ? <SkeletonList /> : (
         <div className="space-y-3 p-4">
-          {shops.length === 0 && <p className="text-sm text-gray-500">No liked shops yet. / अभी कोई पसंदीदा नहीं।</p>}
+          {shops.length === 0 && <p className="text-sm text-gray-500">{language === "hi" ? "अभी कोई पसंदीदा नहीं।" : "No liked shops yet."}</p>}
           {shops.map((s) => <ShopCard key={s.id} shop={s} liked={likes.has(s.id)} onToggleLike={toggle} />)}
         </div>
       )}

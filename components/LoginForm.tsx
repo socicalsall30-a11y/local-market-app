@@ -4,191 +4,135 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import OtpInput from "./OtpInput";
 import LocalMarketLoader from "./LocalMarketLoader";
-import ServiceBackdrop from "./ServiceBackdrop";
-import MoreMenu from "./MoreMenu";
+import ServiceCharacters from "./ServiceCharacters";
+import PasswordField from "./PasswordField";
 import { DeveloperCredit, LanguageSwitcher, useLanguage } from "./LanguageProvider";
 import { useCountdown } from "@/hooks/useCountdown";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { authErrorMessage, otpErrorMessage, type AuthLikeError } from "@/lib/errors";
+import { isStrongPassword } from "@/lib/password";
 import { ROLE_KEY, routeAfterLogin } from "@/lib/nav";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const REQUEST_TIMEOUT_MS = 15000;
-const OTP_RESEND_SECONDS = 30;
 type Flow = "signup" | "signin" | "forgot";
 
 function withTimeout<T>(promise: Promise<T>, ms = REQUEST_TIMEOUT_MS): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error("Authentication request timed out. Check your connection and try again.")), ms);
-    promise.then(
-      (value) => { window.clearTimeout(timer); resolve(value); },
-      (error) => { window.clearTimeout(timer); reject(error); }
-    );
+    const timer = window.setTimeout(() => reject(new Error("Supabase request timed out after 15 seconds. Check your Supabase URL, email provider, and internet connection.")), ms);
+    promise.then(resolve, reject).finally(() => window.clearTimeout(timer));
   });
 }
-
-function storedRole(): "customer" | "shop_owner" {
-  try { return localStorage.getItem(ROLE_KEY) === "shop_owner" ? "shop_owner" : "customer"; }
-  catch { return "customer"; }
+function selectedRole(): "customer" | "shop_owner" {
+  try { return localStorage.getItem(ROLE_KEY) === "shop_owner" ? "shop_owner" : "customer"; } catch { return "customer"; }
 }
-
-const quickLinks = [
-  { id: "fast_food", icon: "🍔", en: "Fast Food", hi: "फास्ट फूड" },
-  { id: "general_store", icon: "🛒", en: "General Store", hi: "किराना दुकान" },
-  { id: "shop", icon: "🏪", en: "Shop", hi: "दुकान" },
-  { id: "car_driver", icon: "🚲", en: "Bike / Car Ride", hi: "बाइक / कार यात्रा" },
-  { id: "teacher", icon: "🧰", en: "Services", hi: "सेवाएं" },
-  { id: "all", icon: "⋯", en: "More…", hi: "और…" },
-];
+function looksLikeMissingUser(error: AuthLikeError) {
+  const text = `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase();
+  // GoTrue answers a shouldCreateUser:false request for an unknown email with
+  // code "otp_disabled" / "Signups not allowed for otp". A project-wide
+  // "signups disabled" error is deliberately NOT treated as "email is new".
+  return (
+    text.includes("otp_disabled") ||
+    text.includes("signups not allowed for otp") ||
+    text.includes("user not found") ||
+    text.includes("user does not exist") ||
+    text.includes("email not found")
+  );
+}
 
 export default function LoginForm() {
   const router = useRouter();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const [flow, setFlow] = useState<Flow>("signup");
-  const [role, setRole] = useState<"customer" | "shop_owner">("customer");
+  const [otpSent, setOtpSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [createPassword, setCreatePassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState(""); // Sign Up "Create Password" and Forgot "New Password"
   const [otp, setOtp] = useState("");
-  const [otpSentForEmail, setOtpSentForEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { left, start, running } = useCountdown(OTP_RESEND_SECONDS);
-
+  const { left, start, running } = useCountdown(30);
   const cleanEmail = email.trim().toLowerCase();
   const emailValid = EMAIL_RE.test(cleanEmail);
-  const otpReady = otpSentForEmail === cleanEmail;
   const passwordValid = password.length >= 6;
-  const createPasswordValid = createPassword.length >= 6;
-  const newPasswordValid = newPassword.length >= 6;
+  const newPasswordStrong = isStrongPassword(newPassword);
+  const otpFlow = flow !== "signin";
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedRole = params.get("role");
-    const selected = requestedRole === "shop_owner" || requestedRole === "customer" ? requestedRole : storedRole();
-    setRole(selected);
-    try {
-      localStorage.setItem(ROLE_KEY, selected);
-      const category = params.get("category");
-      if (category) localStorage.setItem(selected === "shop_owner" ? "lm_provider_category" : "lm_customer_category", category);
-    } catch { /* local storage is an optional redirect aid */ }
-    if (isSupabaseConfigured) void routeAfterLogin(router);
-  }, [router]);
-
+  useEffect(() => { if (isSupabaseConfigured) routeAfterLogin(router); }, [router]);
   function resetMessages() { setError(null); setNotice(null); }
-
   function chooseFlow(next: Flow) {
-    setFlow(next);
-    setOtp("");
-    setOtpSentForEmail(null);
-    setPassword("");
-    setCreatePassword("");
-    setNewPassword("");
-    setShowPassword(false);
-    resetMessages();
+    setFlow(next); setOtpSent(false); setOtp(""); setPassword(""); setNewPassword(""); resetMessages();
   }
-
-  function changeEmail(value: string) {
-    setEmail(value);
-    if (value.trim().toLowerCase() !== otpSentForEmail) {
-      setOtp("");
-      setOtpSentForEmail(null);
-    }
-    resetMessages();
+  function handleError(err: unknown) { setError(authErrorMessage(err as AuthLikeError)); }
+  // Shows the OTP error and, on a rate limit, marks the code as sent with a running countdown.
+  function showOtpError(err: AuthLikeError) {
+    const m = otpErrorMessage(err);
+    if (m.kind === "rate") { setOtpSent(true); start(m.retryAfter ?? 60); }
+    setError(m.text);
   }
-
-  function handleError(err: unknown) {
-    setError(language === "hi" ? "प्रमाणीकरण पूरा नहीं हो सका। अपना इंटरनेट जाँचें और फिर कोशिश करें।" : authErrorMessage(err as AuthLikeError));
-  }
+  function afterSend(msg: string) { setOtp(""); setOtpSent(true); start(30); setNotice(msg); }
 
   async function sendSignupCode() {
     resetMessages();
-    if (!isSupabaseConfigured) return setError(t("Email authentication is not configured.", "ईमेल प्रमाणीकरण सेट नहीं है।"));
-    if (!emailValid) return setError(t("Enter a valid email address.", "सही ईमेल पता लिखें।"));
-    if (!createPasswordValid) return setError(t("Create a password with at least 6 characters first.", "पहले कम से कम 6 अक्षरों का पासवर्ड बनाएं।"));
-
+    if (!isSupabaseConfigured) return setError(t("Supabase is not configured.", "Supabase सेट नहीं है।"));
+    if (!emailValid) return setError(t("Enter a valid email address.", "सही ईमेल ID डालें।"));
     setLoading(true);
     try {
-      const result = await withTimeout(getSupabase().auth.signInWithOtp({
-        email: cleanEmail,
-        options: { shouldCreateUser: true, data: { role } },
-      }));
-      if (result.error) { setError(language === "hi" ? "ईमेल कोड नहीं भेजा जा सका। ईमेल जाँचकर फिर कोशिश करें।" : otpErrorMessage(result.error).text); return; }
-      setOtp("");
-      setOtpSentForEmail(cleanEmail);
-      start(OTP_RESEND_SECONDS);
-      setNotice(t("A six-digit code was sent. Check your inbox and Spam folder.", "छह अंकों का कोड भेजा गया है। इनबॉक्स और स्पैम फ़ोल्डर देखें।"));
+      const sb = getSupabase();
+      // A successful no-create request proves the address already has an auth user.
+      const existing = await withTimeout(sb.auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: false } }));
+      if (!existing.error) {
+        setError(t("This email is already registered. Please switch to Sign In.", "यह ईमेल पहले से पंजीकृत है। कृपया Sign In चुनें।"));
+        return;
+      }
+      if (!looksLikeMissingUser(existing.error as AuthLikeError)) { showOtpError(existing.error as AuthLikeError); return; }
+      const result = await withTimeout(sb.auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: true, data: { role: selectedRole() } } }));
+      if (result.error) { showOtpError(result.error as AuthLikeError); return; }
+      afterSend(t("OTP sent. Check your inbox and Spam folder.", "OTP भेज दिया गया है। Inbox और Spam folder देखें।"));
+    } catch (err) { handleError(err); }
+    finally { setLoading(false); }
+  }
+
+  // Resend for the signup flow: the first send already created the (unconfirmed) user,
+  // so re-running the existence probe would wrongly say "already registered".
+  async function resendSignupCode() {
+    resetMessages();
+    setLoading(true);
+    try {
+      const result = await withTimeout(getSupabase().auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: true, data: { role: selectedRole() } } }));
+      if (result.error) { showOtpError(result.error as AuthLikeError); return; }
+      afterSend(t("OTP sent again. Check your inbox and Spam folder.", "OTP दोबारा भेज दिया गया है। Inbox और Spam folder देखें।"));
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
   }
 
   async function sendForgotCode() {
     resetMessages();
-    if (!isSupabaseConfigured) return setError(t("Email authentication is not configured.", "ईमेल प्रमाणीकरण सेट नहीं है।"));
-    if (!emailValid) return setError(t("Enter the registered email address.", "पंजीकृत ईमेल पता लिखें।"));
-
+    if (!emailValid) return setError(t("Enter the registered email address.", "पंजीकृत ईमेल ID डालें।"));
     setLoading(true);
     try {
       const result = await withTimeout(getSupabase().auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: false } }));
-      if (result.error) { setError(language === "hi" ? "पासवर्ड बदलने का कोड नहीं भेजा जा सका।" : otpErrorMessage(result.error).text); return; }
-      setOtp("");
-      setOtpSentForEmail(cleanEmail);
-      start(OTP_RESEND_SECONDS);
-      setNotice(t("Password reset code sent. Check your inbox.", "पासवर्ड बदलने का कोड भेजा गया है। इनबॉक्स देखें।"));
+      if (result.error) { showOtpError(result.error as AuthLikeError); return; }
+      afterSend(t("Reset OTP sent. Check your inbox and Spam folder.", "पासवर्ड बदलने का OTP भेज दिया गया है। Inbox और Spam folder देखें।"));
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
   }
 
-  async function resendCode() {
-    if (!otpReady || running || loading) return;
-    if (flow === "forgot") return sendForgotCode();
+  const sendCode = flow === "forgot" ? sendForgotCode : otpSent ? resendSignupCode : sendSignupCode;
 
+  async function verify(code: string) {
+    if (code.length !== 6 || loading) return;
     resetMessages();
+    if (!otpSent) return setError(t("Tap Send OTP first.", "पहले Send OTP दबाएं।"));
+    if (!newPasswordStrong) return setError(t("Password needs 8+ characters with uppercase, lowercase, number and special character.", "पासवर्ड में 8+ अक्षर, बड़ा-छोटा अक्षर, अंक और विशेष चिह्न होना चाहिए।"));
     setLoading(true);
     try {
-      const sb = getSupabase();
-      const resent = await withTimeout(sb.auth.resend({ type: "signup", email: cleanEmail }));
-      if (resent.error) {
-        const message = (resent.error.message || "").toLowerCase();
-        if (message.includes("rate limit") || message.includes("too many") || message.includes("captcha")) {
-          setError(language === "hi" ? "बहुत जल्दी अनुरोध हुआ। कुछ देर बाद फिर कोशिश करें।" : otpErrorMessage(resent.error).text);
-          return;
-        }
-        const fallback = await withTimeout(sb.auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: true, data: { role } } }));
-        if (fallback.error) { setError(language === "hi" ? "नया कोड नहीं भेजा जा सका।" : otpErrorMessage(fallback.error).text); return; }
-      }
-      setOtp("");
-      start(OTP_RESEND_SECONDS);
-      setNotice(t("A new code was sent to your email.", "आपके ईमेल पर नया कोड भेजा गया है।"));
-    } catch (err) { handleError(err); }
-    finally { setLoading(false); }
-  }
-
-  async function verify() {
-    if (!otpReady || otp.length !== 6 || loading) return;
-    resetMessages();
-    if (flow === "signup" && !createPasswordValid) return setError(t("Create a password with at least 6 characters first.", "पहले कम से कम 6 अक्षरों का पासवर्ड बनाएं।"));
-    if (flow === "forgot" && !newPasswordValid) return setError(t("New password must be at least 6 characters.", "नया पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।"));
-
-    setLoading(true);
-    try {
-      const result = await withTimeout(getSupabase().auth.verifyOtp({ email: cleanEmail, token: otp, type: "email" }));
-      if (result.error) {
-        setOtp("");
-        setError(language === "hi" ? "कोड सही नहीं है या उसकी समय-सीमा समाप्त हो गई है।" : otpErrorMessage(result.error).text);
-        return;
-      }
-      if (flow === "forgot") {
-        const updated = await withTimeout(getSupabase().auth.updateUser({ password: newPassword }));
-        if (updated.error) { setError(language === "hi" ? "पासवर्ड बदला नहीं जा सका।" : authErrorMessage(updated.error)); return; }
-        setNotice(t("Password reset. Signing you in…", "पासवर्ड बदल गया। साइन इन किया जा रहा है…"));
-      } else {
-        const updated = await withTimeout(getSupabase().auth.updateUser({ password: createPassword, data: { role } }));
-        if (updated.error) { setError(language === "hi" ? "खाता पूरा नहीं हो सका। पासवर्ड जाँचकर फिर कोशिश करें।" : authErrorMessage(updated.error)); return; }
-      }
+      const result = await withTimeout(getSupabase().auth.verifyOtp({ email: cleanEmail, token: code, type: "email" }));
+      if (result.error) { setOtp(""); showOtpError(result.error as AuthLikeError); return; }
+      const updated = await withTimeout(getSupabase().auth.updateUser({ password: newPassword }));
+      if (updated.error) { setError(authErrorMessage(updated.error)); return; }
+      if (flow === "forgot") setNotice(t("Password reset successfully. Signing you in…", "पासवर्ड सफलतापूर्वक बदल गया। Sign In किया जा रहा है…"));
       await routeAfterLogin(router);
     } catch (err) { setOtp(""); handleError(err); }
     finally { setLoading(false); }
@@ -196,153 +140,111 @@ export default function LoginForm() {
 
   async function submitSignin() {
     resetMessages();
-    if (!emailValid) return setError(t("Enter a valid email address.", "सही ईमेल पता लिखें।"));
+    if (!emailValid) return setError(t("Enter a valid email address.", "सही ईमेल ID डालें।"));
     if (!passwordValid) return setError(t("Password must be at least 6 characters.", "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।"));
     setLoading(true);
     try {
       const result = await withTimeout(getSupabase().auth.signInWithPassword({ email: cleanEmail, password }));
-      if (result.error) { setError(language === "hi" ? "ईमेल या पासवर्ड सही नहीं है।" : authErrorMessage(result.error)); return; }
+      if (result.error) { setError(authErrorMessage(result.error)); return; }
       await routeAfterLogin(router);
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
   }
 
   async function continueWithGoogle() {
-    resetMessages();
-    if (!isSupabaseConfigured) return setError(t("Email authentication is not configured.", "ईमेल प्रमाणीकरण सेट नहीं है।"));
-    setLoading(true);
+    resetMessages(); setLoading(true);
     try {
-      const redirect = new URL("/login", window.location.origin);
-      redirect.searchParams.set("role", role);
-      try {
-        const category = localStorage.getItem("lm_provider_category");
-        if (role === "shop_owner" && category) redirect.searchParams.set("category", category);
-      } catch { /* provider category is an optional redirect hint */ }
-      const { error: oauthError } = await withTimeout(getSupabase().auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: redirect.toString() },
-      }));
-      if (oauthError) setError(language === "hi" ? "Google से साइन इन नहीं हो सका। फिर कोशिश करें।" : authErrorMessage(oauthError));
+      const { error: oauthError } = await withTimeout(getSupabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/login` } }));
+      if (oauthError) setError(authErrorMessage(oauthError));
     } catch (err) { handleError(err); }
     finally { setLoading(false); }
   }
 
-  function browseCategory(category: string) {
-    try {
-      localStorage.setItem(ROLE_KEY, "customer");
-      localStorage.setItem("lm_customer_category", category);
-    } catch { /* optional preference */ }
-    router.push(category === "all" ? "/customer" : `/customer?category=${encodeURIComponent(category)}`);
-  }
+  // Auto-verify once all six digits are in (only after a code was sent; weak passwords get an inline error).
+  useEffect(() => { if (otpFlow && otpSent && otp.length === 6) verify(otp); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [otp]);
 
-  const title = flow === "signup"
-    ? role === "customer" ? t("Create Your Customer Account", "अपना ग्राहक खाता बनाएं") : t("Create Your Provider Account", "अपना सेवा प्रदाता खाता बनाएं")
-    : flow === "forgot" ? t("Reset Password", "पासवर्ड बदलें")
-      : t("Welcome Back", "वापसी पर स्वागत है");
+  const sendLabel = running
+    ? `${t("Resend in", "दोबारा भेजें")} 00:${String(left).padStart(2, "0")}`
+    : otpSent ? t("Resend OTP", "OTP दोबारा भेजें") : t("Send OTP", "OTP भेजें");
+
+  const alerts = (
+    <>
+      {error && <p role="alert" className="lm-alert lm-alert-error">{error}</p>}
+      {notice && <p role="status" className="lm-alert lm-alert-success">{notice}</p>}
+    </>
+  );
 
   return (
-    <main className="lm-login-shell lm-customer-auth-shell">
-      <ServiceBackdrop />
-      <section className="lm-login-card lm-customer-auth-card rounded-[1.75rem] bg-white/95 shadow-2xl backdrop-blur-md" aria-labelledby="login-title">
+    <main className="lm-login-shell">
+      <ServiceCharacters />
+      <section className="lm-login-card" aria-labelledby="login-title">
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => router.push("/")} className="lm-back-link">← {t("Back", "वापस")}</button>
-          <div className="flex items-center gap-2"><LanguageSwitcher /><MoreMenu triggerClassName="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-700 shadow-sm" /></div>
+          <button type="button" onClick={() => (flow === "forgot" ? chooseFlow("signin") : router.push("/"))} className="lm-back-link">← {t("Back", "वापस")}</button>
+          <LanguageSwitcher />
         </div>
 
-        <div className="lm-customer-auth-brand mt-4 flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-700 text-2xl text-white shadow" aria-hidden="true">🛍️</span>
-          <div><p className="text-lg font-black leading-tight"><span className="text-blue-700">Local</span> <span className="text-orange-500">Market</span></p><p className="mt-0.5 text-[10px] font-semibold text-slate-500">{t("Buy • Sell • Get Services", "खरीदें • बेचें • सेवाएं पाएं")}</p></div>
-        </div>
-
-        <section className="lm-customer-hero lm-customer-auth-hero mt-4 overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-100 via-white to-orange-50 p-4" aria-label={t("Local marketplace introduction", "स्थानीय बाज़ार परिचय")}>
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0"><p className="text-[9px] font-black uppercase tracking-[.18em] text-orange-600">{role === "customer" ? t("YOUR NEIGHBOURHOOD BAZAAR", "आपके पड़ोस का बाज़ार") : t("PROVIDER REGISTRATION", "सेवा प्रदाता पंजीकरण")}</p><h1 className="mt-1 text-lg font-black leading-tight text-blue-950 sm:text-xl">{role === "customer" ? t("Your City's Local Online Market", "आपके शहर का अपना ऑनलाइन बाज़ार") : t("List your shop, service, or skill", "अपनी दुकान, सेवा या कौशल सूचीबद्ध करें")}</h1></div>
-            <div className="lm-customer-hero-art grid h-16 w-20 shrink-0 place-items-center rounded-2xl bg-white text-4xl shadow-sm" aria-hidden="true">{role === "customer" ? "🏪🛍️" : "🧰🏪"}</div>
-          </div>
-          {role === "customer" && <div className="lm-customer-hero-categories mt-3 flex flex-wrap gap-1.5" aria-label={t("Popular local categories", "लोकप्रिय स्थानीय श्रेणियां")}>
-            {[{ icon: "👩‍🏫", label: t("Teacher", "शिक्षक") }, { icon: "🧹", label: t("Cleaner", "सफ़ाईकर्मी") }, { icon: "🪚", label: t("Carpenter", "बढ़ई") }, { icon: "🛵", label: t("Delivery Boy", "डिलीवरी कर्मी") }, { icon: "🍗", label: t("Chicken Shop", "चिकन दुकान") }, { icon: "🐟", label: t("Fish Shop", "मछली दुकान") }].map((item) => <span key={item.label} className="rounded-full border border-white bg-white/85 px-2 py-1 text-[9px] font-bold text-slate-700 shadow-sm"><span aria-hidden="true">{item.icon} </span>{item.label}</span>)}
-          </div>}
-        </section>
-
-        <div className="lm-customer-auth-heading mt-5 flex items-center justify-between gap-2">
-          <div><p className="text-[10px] font-black uppercase tracking-[.17em] text-blue-700">{role === "customer" ? t("CUSTOMER ACCESS", "ग्राहक प्रवेश") : t("PROVIDER ACCESS", "प्रदाता प्रवेश")}</p><h2 id="login-title" className="lm-customer-auth-title mt-1 text-xl font-black tracking-tight text-slate-950">{title}</h2></div>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-800">🔒 {t("Secure", "सुरक्षित")}</span>
-        </div>
+        <header className="lm-brand mt-3">
+          <h1 id="login-title" className="lm-brand-title">LOCAL MARKET</h1>
+          <p className="lm-brand-sub">{t("Buy • Sell • Get Services", "खरीदें • बेचें • सेवाएँ पाएं")}</p>
+          <p className="lm-brand-tag">{t("Apke Shehar ka Apna Online Bazaar", "आपके शहर का अपना ऑनलाइन बाज़ार")}</p>
+        </header>
 
         {flow !== "forgot" ? (
-          <div className="lm-auth-tabs mt-4" role="tablist" aria-label={t("Authentication mode", "प्रमाणीकरण विधि")}>
-            <button type="button" role="tab" aria-selected={flow === "signup"} onClick={() => chooseFlow("signup")} className={flow === "signup" ? "lm-auth-tab lm-auth-tab-active" : "lm-auth-tab"}>{t("Sign Up", "खाता बनाएं")}</button>
-            <button type="button" role="tab" aria-selected={flow === "signin"} onClick={() => chooseFlow("signin")} className={flow === "signin" ? "lm-auth-tab lm-auth-tab-active" : "lm-auth-tab"}>{t("Sign In", "साइन इन")}</button>
+          <div className="lm-auth-tabs" role="tablist" aria-label={t("Authentication mode", "प्रमाणीकरण मोड")}>
+            <button type="button" role="tab" aria-selected={flow === "signup"} onClick={() => chooseFlow("signup")} className={flow === "signup" ? "lm-auth-tab lm-auth-tab-active" : "lm-auth-tab"}>{t("Sign Up (New User)", "Sign Up (नया उपयोगकर्ता)")}</button>
+            <button type="button" role="tab" aria-selected={flow === "signin"} onClick={() => chooseFlow("signin")} className={flow === "signin" ? "lm-auth-tab lm-auth-tab-active" : "lm-auth-tab"}>{t("Sign In (Existing User)", "Sign In (पुराने उपयोगकर्ता)")}</button>
           </div>
-        ) : <button type="button" onClick={() => chooseFlow("signin")} className="mt-3 text-sm font-bold text-blue-800 underline">{t("Back to Sign In", "साइन इन पर वापस जाएं")}</button>}
+        ) : (
+          <h2 className="mt-4 text-center text-lg font-extrabold text-slate-900">{t("Forgot Password", "पासवर्ड भूल गए")}</h2>
+        )}
 
-        <div className="lm-customer-auth-form mt-4 space-y-3.5">
-          {flow === "forgot" && <p className="text-sm text-slate-600">{t("Enter your registered email and new password.", "अपना पंजीकृत ईमेल और नया पासवर्ड लिखें।")}</p>}
-          <label className="lm-field">
-            <span>{t("Email ID", "ईमेल पता")}</span>
-            <input type="email" inputMode="email" autoComplete="email" autoFocus value={email} onChange={(event) => changeEmail(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") flow === "signup" ? sendSignupCode() : flow === "forgot" ? sendForgotCode() : submitSignin(); }} placeholder="example@gmail.com" />
-          </label>
+        <div className="mt-5 space-y-4">
+          {flow === "forgot" && <p className="text-sm text-slate-600">{t("Enter your registered email, get a 6-digit OTP and set a new password.", "पंजीकृत ईमेल डालें, 6 अंकों का OTP पाएं और नया पासवर्ड सेट करें।")}</p>}
 
-          {flow !== "signin" && (
-            <div className="flex flex-wrap items-center gap-2" aria-live="polite">
-              {!otpReady ? <button type="button" onClick={flow === "signup" ? sendSignupCode : sendForgotCode} disabled={!emailValid || loading || (flow === "signup" && !createPasswordValid)} className="lm-primary-button flex-1">{loading ? t("Please wait…", "कृपया प्रतीक्षा करें…") : flow === "signup" ? t("Get OTP", "कोड भेजें") : t("Send Reset Code", "बदलाव कोड भेजें")}</button>
-                : running ? <button type="button" disabled className="lm-primary-button flex-1 opacity-70">{t("Resend in", "फिर भेजें")}: 00:{String(left).padStart(2, "0")}</button>
-                  : <button type="button" onClick={() => void resendCode()} disabled={loading} className="lm-primary-button flex-1">{loading ? t("Please wait…", "कृपया प्रतीक्षा करें…") : t("Resend OTP", "कोड फिर भेजें")}</button>}
-              {otpReady && <span className="text-[10px] font-semibold text-emerald-700">{t("Code sent", "कोड भेज दिया गया")}</span>}
-            </div>
-          )}
-
-          {flow === "signup" && (
-            <>
-              <label className="lm-field">
-                <span>{t("Create Password", "पासवर्ड बनाएं")} <em className="font-normal text-slate-500">{t("(at least 6 characters)", "(कम से कम 6 अक्षर)")}</em></span>
-                <div className="relative"><input className="pr-20" type={showPassword ? "text" : "password"} autoComplete="new-password" value={createPassword} onChange={(event) => setCreatePassword(event.target.value)} placeholder={t("At least 6 characters", "कम से कम 6 अक्षर")} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-bold text-blue-700">{showPassword ? t("Hide", "छिपाएं") : t("Show", "दिखाएं")}</button></div>
-              </label>
-              <div className="lm-customer-auth-otp rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-3">
-                <p className="lm-customer-auth-otp-title mb-2 text-center text-xs font-extrabold text-blue-950">{t("Enter the 6-digit email code", "ईमेल पर आया 6 अंकों का कोड लिखें")}</p>
-                <OtpInput value={otp} onChange={setOtp} disabled={loading || !otpReady} hasError={!!error} autoFocus={otpReady} />
-              </div>
-              <button type="button" onClick={() => void verify()} disabled={!otpReady || otp.length !== 6 || loading || !createPasswordValid} className="lm-primary-button lm-customer-auth-create flex items-center justify-center gap-2"><span aria-hidden="true">＋</span>{loading ? t("Checking…", "जाँच हो रही है…") : t("Create Account", "खाता बनाएं")}</button>
-            </>
-          )}
-
-          {flow === "forgot" && (
-            <>
-              <label className="lm-field"><span>{t("New Password", "नया पासवर्ड")}</span><div className="relative"><input className="pr-20" type={showPassword ? "text" : "password"} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder={t("At least 6 characters", "कम से कम 6 अक्षर")} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-bold text-blue-700">{showPassword ? t("Hide", "छिपाएं") : t("Show", "दिखाएं")}</button></div></label>
-              <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-3"><OtpInput value={otp} onChange={setOtp} disabled={loading || !otpReady} hasError={!!error} autoFocus={otpReady} /></div>
-              <button type="button" onClick={() => void verify()} disabled={!otpReady || otp.length !== 6 || loading || !newPasswordValid} className="lm-primary-button">{loading ? t("Checking…", "जाँच हो रही है…") : t("Verify and Reset Password", "सत्यापित करके पासवर्ड बदलें")}</button>
-            </>
-          )}
+          {/* Email ID + Send OTP button stay together */}
+          <div className="lm-email-row">
+            <label className="lm-field">
+              <span>{t("Email ID", "ईमेल ID")}</span>
+              <input type="email" inputMode="email" autoComplete="email" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); if (otpSent) { setOtpSent(false); setOtp(""); } }} onKeyDown={(e) => e.key === "Enter" && (otpFlow ? sendCode() : submitSignin())} placeholder="example@gmail.com" />
+            </label>
+            {otpFlow && (
+              <button type="button" onClick={sendCode} disabled={!emailValid || loading || running} className="lm-small-button">{sendLabel}</button>
+            )}
+          </div>
 
           {flow === "signin" && (
             <>
-              <label className="lm-field"><span>{t("Password", "पासवर्ड")}</span><div className="relative"><input className="pr-20" type={showPassword ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t("Enter your password", "अपना पासवर्ड लिखें")} /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-bold text-blue-700">{showPassword ? t("Hide", "छिपाएं") : t("Show", "दिखाएं")}</button></div></label>
-              <button type="button" onClick={() => void submitSignin()} disabled={!emailValid || !passwordValid || loading} className="lm-primary-button">{loading ? t("Please wait…", "कृपया प्रतीक्षा करें…") : t("Sign In", "साइन इन")}</button>
-              <button type="button" onClick={() => chooseFlow("forgot")} className="w-full text-center text-sm font-bold text-slate-700 underline">{t("Forgot Password?", "पासवर्ड भूल गए?")}</button>
+              <PasswordField label={t("Password", "पासवर्ड")} value={password} onChange={setPassword} autoComplete="current-password" placeholder={t("Your password", "आपका पासवर्ड")} showRules={false} />
+              {alerts}
+              <button type="button" onClick={submitSignin} disabled={!emailValid || !passwordValid || loading} className="lm-primary-button">{loading ? t("Please wait…", "कृपया प्रतीक्षा करें…") : t("Sign In", "Sign In करें")}</button>
+              <button type="button" onClick={() => chooseFlow("forgot")} className="w-full text-center text-sm font-semibold text-violet-700 underline">{t("Forgot Password?", "पासवर्ड भूल गए?")}</button>
             </>
           )}
 
-          {error && <p role="alert" className="lm-alert lm-alert-error">{error}</p>}
-          {notice && <p role="status" className="lm-alert lm-alert-success">{notice}</p>}
-
-          {flow !== "forgot" && (
+          {otpFlow && (
             <>
-              <div className="flex items-center gap-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-400"><span className="h-px flex-1 bg-slate-200" />{t("or", "या")}<span className="h-px flex-1 bg-slate-200" /></div>
-              <button type="button" onClick={() => void continueWithGoogle()} disabled={loading} className="w-full rounded-xl border border-slate-300 bg-white py-3 text-sm font-extrabold text-slate-900 transition hover:border-blue-700 hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><span className="mr-2" aria-hidden="true">G</span>{t("Continue with Google", "Google से जारी रखें")}</button>
-              <p className="text-center text-xs font-semibold text-slate-500">{flow === "signup" ? t("New customers receive a six-digit email code.", "नए ग्राहकों को छह अंकों का ईमेल कोड मिलेगा।") : t("Sign in using your registered email and password.", "पंजीकृत ईमेल और पासवर्ड से साइन इन करें।")}</p>
+              <PasswordField label={flow === "forgot" ? t("New Password", "नया पासवर्ड") : t("Create Password", "पासवर्ड बनाएं")} value={newPassword} onChange={setNewPassword} placeholder={t("8+ chars, A-z, 0-9, @#$", "8+ अक्षर, A-z, 0-9, @#$")} />
+
+              {/* OTP boxes + Verify button are ALWAYS shown right below the password */}
+              <div className="lm-otp-block">
+                <p className="mb-2 text-center text-xs font-bold text-slate-600">{t("Enter 6-digit OTP", "6 अंकों का OTP डालें")}</p>
+                <OtpInput value={otp} onChange={setOtp} disabled={loading} hasError={!!error} autoFocus={false} />
+              </div>
+              {alerts}
+              <button type="button" onClick={() => verify(otp)} disabled={otp.length !== 6 || loading} className="lm-primary-button">{loading ? t("Checking…", "जाँच हो रही है…") : flow === "forgot" ? t("Verify & Reset Password", "Verify करके पासवर्ड बदलें") : t("Verify & Continue", "Verify करके जारी रखें")}</button>
             </>
           )}
+
+          <div className="flex items-center gap-3 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-slate-400"><span className="h-px flex-1 bg-slate-200" />{t("or", "या")}<span className="h-px flex-1 bg-slate-200" /></div>
+          <button type="button" onClick={continueWithGoogle} disabled={loading} className="w-full rounded-xl border border-slate-300 bg-white py-3 text-sm font-extrabold text-slate-900 transition hover:border-violet-500 disabled:cursor-not-allowed disabled:opacity-50">{t("Continue with Google", "Google से जारी रखें")}</button>
         </div>
 
-        {role === "customer" && flow !== "forgot" && <div className="mt-4 border-t border-slate-100 pt-3">
-          <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.12em] text-slate-500">{t("Browse local categories", "स्थानीय श्रेणियां देखें")}</p>
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">{quickLinks.map((item) => <button key={item.id} type="button" onClick={() => browseCategory(item.id)} className="flex min-h-12 flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 px-1 py-1 text-center text-[9px] font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"><span className="text-base" aria-hidden="true">{item.icon}</span>{language === "hi" ? item.hi : item.en}</button>)}</div>
-        </div>}
+        {loading && <div className="lm-loader-overlay"><LocalMarketLoader label={t("Local Market is loading", "Local Market लोड हो रहा है")} /><span>{t("Working securely…", "सुरक्षित रूप से काम हो रहा है…")}</span></div>}
 
-        <p className="mt-4 text-center text-[11px] font-semibold text-slate-600">{flow === "signup" ? <>{t("Already have an account?", "पहले से खाता है?")} <button type="button" onClick={() => chooseFlow("signin")} className="font-extrabold text-blue-700 underline">{t("Sign In", "साइन इन")} →</button></> : flow === "signin" ? <>{t("New to Local Market?", "लोकल मार्केट पर नए हैं?")} <button type="button" onClick={() => chooseFlow("signup")} className="font-extrabold text-blue-700 underline">{t("Sign Up", "खाता बनाएं")} →</button></> : null}</p>
-        <p className="mt-4 text-center text-[10px] font-bold text-slate-400">{t("— Local Market — For Everyone, For Every Need —", "— लोकल मार्केट — सबके लिए, हर ज़रूरत के लिए —")}</p>
-        {loading && <div className="lm-loader-overlay"><LocalMarketLoader label={t("Local Market is loading", "लोकल मार्केट खुल रहा है")} /><span>{t("Working securely…", "सुरक्षित रूप से काम हो रहा है…")}</span></div>}
-        <DeveloperCredit className="mt-4 text-center" />
+        <footer className="lm-footer">
+          <p className="lm-footer-line">{t("Local Market – Sabke Liye, Har Zarurat Ke Liye", "लोकल मार्केट – सबके लिए, हर ज़रूरत के लिए")}</p>
+          <DeveloperCredit className="mt-1" />
+        </footer>
       </section>
     </main>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useMemo, useState } from "react";
 import { ShopNav } from "@/components/Nav";
 import { SkeletonList } from "@/components/ui";
@@ -20,6 +21,7 @@ interface Row {
 }
 
 export default function ShopItems() {
+  const { language, bi } = useLanguage();
   const { shop, loading } = useShop();
   const [rows, setRows] = useState<Row[]>([]);
   const [q, setQ] = useState("");
@@ -68,7 +70,7 @@ export default function ShopItems() {
   async function save() {
     if (!shop) return;
     const ticked = rows.filter((r) => r.checked);
-    if (ticked.some((r) => r.price === "" || Number(r.price) < 0)) { setMsg("Enter price for all ticked items / टिक किए सभी सामान का रेट लिखें"); return; }
+    if (ticked.some((r) => r.price === "" || Number(r.price) < 0)) { setMsg(bi("Enter price for all ticked items / टिक किए सभी सामान का रेट लिखें")); return; }
     setBusy(true); setMsg(null);
     const sb = getSupabase();
     const upserts = ticked.map((r) => ({
@@ -80,7 +82,7 @@ export default function ShopItems() {
     const untickedIds = rows.filter((r) => !r.checked).map((r) => r.item_id);
     if (!error && untickedIds.length) await sb.from("shop_items").delete().eq("shop_id", shop.id).in("item_id", untickedIds);
     setBusy(false);
-    setMsg(error ? "Save failed. Try again. / सेव नहीं हुआ, फिर कोशिश करें" : `Saved ${ticked.length} items ✔ / ${ticked.length} सामान सेव हुए`);
+    setMsg(error ? bi("Save failed. Try again. / सेव नहीं हुआ, फिर कोशिश करें") : (language === "hi" ? `${ticked.length} सामान सेव हुए` : `Saved ${ticked.length} items ✔`));
   }
 
   if (loading) return <SkeletonList />;
@@ -88,19 +90,19 @@ export default function ShopItems() {
   return (
     <div className="pb-40">
       <header className="sticky top-0 z-20 bg-blue-700 px-4 py-3 text-white">
-        <b>Add / Update Items</b> <span className="text-sm">(सामान और रेट जोड़ें)</span>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Items (सामान खोजें)" className="mt-2 w-full rounded-lg px-3 py-2 text-gray-900" />
+        <b>{language === "hi" ? "सामान और रेट जोड़ें" : "Add / Update Items"}</b>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={bi("Search Items (सामान खोजें)")} className="mt-2 w-full rounded-lg px-3 py-2 text-gray-900" />
       </header>
 
       {rows.length === 0 && !showAdd && (
-        <p className="p-4 text-sm text-gray-600">Add your own items below. / नीचे अपना सामान जोड़ें।</p>
+        <p className="p-4 text-sm text-gray-600">{language === "hi" ? "नीचे अपना सामान जोड़ें।" : "Add your own items below."}</p>
       )}
 
       {showAdd && (
         <div className="m-4 space-y-2 rounded-xl border p-3">
-          <input value={newHi} onChange={(e) => setNewHi(e.target.value)} placeholder="Hindi name (हिंदी नाम)" className="w-full rounded-lg border px-3 py-2" />
-          <input value={newEn} onChange={(e) => setNewEn(e.target.value)} placeholder="English name" className="w-full rounded-lg border px-3 py-2" />
-          <button onClick={addCustom} className="w-full rounded-lg bg-blue-700 py-2 font-semibold text-white">Add / जोड़ें</button>
+          <input value={newHi} onChange={(e) => setNewHi(e.target.value)} placeholder={bi("Hindi name (हिंदी नाम)")} className="w-full rounded-lg border px-3 py-2" />
+          <input value={newEn} onChange={(e) => setNewEn(e.target.value)} placeholder={language === "hi" ? "अंग्रेज़ी नाम" : "English name"} className="w-full rounded-lg border px-3 py-2" />
+          <button onClick={addCustom} className="w-full rounded-lg bg-blue-700 py-2 font-semibold text-white">{language === "hi" ? "जोड़ें" : "Add"}</button>
         </div>
       )}
 
@@ -110,13 +112,12 @@ export default function ShopItems() {
             <input type="checkbox" className="h-6 w-6 flex-none" checked={r.checked} onChange={(e) => patch(r.item_id, { checked: e.target.checked })} aria-label={`Select ${r.en}`} />
             <span className="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-gray-100 text-2xl">{r.icon}</span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold">{r.hi}</div>
-              <div className="truncate text-xs text-gray-600">{r.en}</div>
+              <div className="truncate text-sm font-bold">{language === "hi" ? r.hi || r.en : r.en || r.hi}</div>
               <div className="mt-1 flex items-center gap-1">
                 <span>₹</span>
                 <input value={r.price} inputMode="decimal" onChange={(e) => patch(r.item_id, { price: e.target.value.replace(/[^\d.]/g, ""), checked: true })} className="w-16 rounded-lg border px-2 py-1 text-sm" aria-label="Rate" />
                 <select value={r.unit} onChange={(e) => patch(r.item_id, { unit: e.target.value as Unit })} className="rounded-lg border px-1 py-1 text-xs">
-                  {UNITS.map((u) => <option key={u.value} value={u.value}>{u.value} ({u.hi})</option>)}
+                  {UNITS.map((u) => <option key={u.value} value={u.value}>{language === "hi" ? u.hi : u.value}</option>)}
                 </select>
               </div>
             </div>
@@ -124,7 +125,7 @@ export default function ShopItems() {
               onClick={() => patch(r.item_id, { in_stock: !r.in_stock })}
               role="switch" aria-checked={r.in_stock}
               className={`relative h-7 w-12 flex-none rounded-full transition ${r.in_stock ? "bg-green-500" : "bg-gray-300"}`}
-              aria-label="In stock / उपलब्ध"
+              aria-label={bi("In stock / उपलब्ध")}
             >
               <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${r.in_stock ? "left-[22px]" : "left-0.5"}`} />
             </button>
@@ -136,9 +137,9 @@ export default function ShopItems() {
         {msg && <p role="status" className="mb-2 text-center text-sm font-medium text-blue-800">{msg}</p>}
         <div className="flex gap-2">
           <button onClick={save} disabled={busy} className="flex-1 rounded-xl bg-blue-700 py-3 font-semibold text-white disabled:bg-blue-300">
-            {busy ? "Saving… / सेव हो रहा है…" : "Save / सुरक्षित करें"}
+            {busy ? bi("Saving… / सेव हो रहा है…") : bi("Save / सुरक्षित करें")}
           </button>
-          <button onClick={() => setShowAdd(!showAdd)} className="flex-1 rounded-xl border-2 border-blue-700 py-3 font-semibold text-blue-700">+ Add Custom Item / नया सामान</button>
+          <button onClick={() => setShowAdd(!showAdd)} className="flex-1 rounded-xl border-2 border-blue-700 py-3 font-semibold text-blue-700">{language === "hi" ? "नया सामान" : "+ Add Custom Item"}</button>
         </div>
       </div>
       <ShopNav />

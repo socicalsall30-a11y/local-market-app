@@ -1,102 +1,48 @@
 "use client";
-
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import CustomerForm from "@/components/CustomerForm";
 import ShopForm from "@/components/ShopForm";
-import { LanguageSwitcher, useLanguage } from "@/components/LanguageProvider";
-import MoreMenu from "@/components/MoreMenu";
-import { useHyperlocalGPS } from "@/hooks/useHyperlocalGPS";
 import { getSupabase } from "@/lib/supabase";
 import { ROLE_KEY } from "@/lib/nav";
-import { ALL_CATEGORIES, isServiceCategory } from "@/lib/categories";
-
-const CATEGORY_KEY = "lm_provider_category";
-const VALID_CATEGORIES = new Set(ALL_CATEGORIES.map((category) => category.id));
+import { isServiceCategory } from "@/lib/categories";
 
 export default function Register() {
+  const { language, bi } = useLanguage();
   const router = useRouter();
-  const { t } = useLanguage();
-  const gps = useHyperlocalGPS();
-  const [ready, setReady] = useState(false);
+  const [role, setRole] = useState<"customer" | "shop_owner" | null>(null);
   const [uid, setUid] = useState("");
   const [email, setEmail] = useState("");
-  const [category, setCategory] = useState<string | undefined>();
 
   useEffect(() => {
-    let active = true;
-    void (async () => {
-      let requestedCategory: string | null = null;
-      let requestedRole: string | null = null;
-      try {
-        const params = new URLSearchParams(window.location.search);
-        requestedCategory = params.get("category") || localStorage.getItem(CATEGORY_KEY);
-        requestedRole = params.get("role") || localStorage.getItem(ROLE_KEY);
-      } catch {
-        requestedCategory = new URLSearchParams(window.location.search).get("category");
-      }
-      if (requestedCategory && VALID_CATEGORIES.has(requestedCategory)) {
-        setCategory(requestedCategory);
-        try { localStorage.setItem(CATEGORY_KEY, requestedCategory); } catch { /* optional */ }
-      }
-
-      try {
-        const { data: { session } } = await getSupabase().auth.getSession();
-        if (!active) return;
-        if (!session) {
-          const query = new URLSearchParams({ role: "shop_owner" });
-          if (requestedCategory && VALID_CATEGORIES.has(requestedCategory)) query.set("category", requestedCategory);
-          router.replace(`/login?${query.toString()}`);
-          return;
-        }
-
-        const { data: profile } = await getSupabase().from("profiles").select("role").eq("id", session.user.id).maybeSingle();
-        const sessionRole = profile?.role || session.user.user_metadata?.role || requestedRole;
-        if (sessionRole !== "shop_owner") {
-          router.replace("/customer");
-          return;
-        }
-        setUid(session.user.id);
-        setEmail(session.user.email ?? "");
-        setReady(true);
-      } catch {
-        if (active) router.replace("/login?role=shop_owner");
-      }
+    (async () => {
+      const { data: { session } } = await getSupabase().auth.getSession();
+      if (!session) { router.replace("/"); return; }
+      setUid(session.user.id);
+      setEmail(session.user.email ?? "");
+      let r: string | null = null;
+      try { r = localStorage.getItem(ROLE_KEY); } catch { /* ignore */ }
+      setRole(r === "shop_owner" ? "shop_owner" : r === "customer" ? "customer" : (session.user.user_metadata?.role as "customer" | "shop_owner") ?? "customer");
     })();
-    return () => { active = false; };
   }, [router]);
 
-  if (!ready) {
-    return <main className="grid min-h-[100svh] place-items-center bg-sky-50 p-6 text-center text-sm font-bold text-blue-900">{t("Opening provider registration…", "प्रदाता पंजीकरण खोला जा रहा है…")}</main>;
-  }
+  if (!role) return <div className="p-6">{language === "hi" ? "लोड हो रहा है…" : "Loading…"}</div>;
 
   return (
-    <main className="min-h-[100svh] bg-gradient-to-b from-sky-50 via-white to-orange-50 px-4 py-4 text-slate-900 sm:px-6 sm:py-6">
-      <div className="mx-auto max-w-3xl">
-        <header className="flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white/90 p-3 shadow-sm">
-          <button type="button" onClick={() => router.push("/shop-services")} className="rounded-xl border border-blue-200 px-3 py-2 text-sm font-bold text-blue-800">{t("← Categories", "← श्रेणियाँ")}</button>
-          <div className="flex items-center gap-2"><LanguageSwitcher /><MoreMenu /></div>
-        </header>
-
-        <section className="mt-4 rounded-3xl border border-sky-100 bg-white p-4 shadow-[0_16px_48px_rgba(30,64,175,0.1)] sm:mt-6 sm:p-7">
-          <div className="mb-5 border-b border-slate-100 pb-4">
-            <p className="text-[10px] font-black uppercase tracking-[.2em] text-orange-500">LOCAL MARKET · PROVIDER</p>
-            <h1 className="mt-2 text-2xl font-black tracking-tight text-blue-950 sm:text-3xl">{t("Shop & Service Registration", "दुकान और सेवा पंजीकरण")}</h1>
-            <p className="mt-1 text-sm text-slate-600">{t("Add your local shop, service, or skill.", "अपनी स्थानीय दुकान, सेवा या कौशल जोड़ें।")}</p>
-          </div>
-          <ShopForm
-            userId={uid}
-            email={email}
-            initialCategory={category}
-            gps={gps}
-            submitLabel={t("Create Provider Listing", "प्रदाता सूची बनाएं")}
-            onDone={(shop) => router.replace(shop.categories.some((id) => !isServiceCategory(id)) ? "/shop/items" : "/shop")}
-          />
-        </section>
-
-        <button type="button" onClick={async () => { await getSupabase().auth.signOut(); router.replace("/"); }} className="mx-auto mt-5 block rounded-lg px-4 py-2 text-xs font-semibold text-slate-500 underline">
-          {t("Use a different email", "दूसरा ईमेल इस्तेमाल करें")}
-        </button>
+    <main className="px-5 py-6">
+      <h1 className="text-xl font-bold">
+        {language === "hi" ? (role === "customer" ? "ग्राहक पंजीकरण" : "दुकानदार और मिस्त्री पंजीकरण") : (role === "customer" ? "Customer Registration" : "Shop Owner & Mistri Registration")}
+      </h1>
+      <div className="mt-5">
+        {role === "customer" ? (
+          <CustomerForm role="customer" email={email} userId={uid} submitLabel={bi("Submit / दर्ज करें")} onDone={() => router.replace("/customer")} />
+        ) : (
+          <ShopForm userId={uid} email={email} submitLabel={bi("Submit / दर्ज करें")}
+            onDone={(s) => router.replace(s.categories.some((c) => !isServiceCategory(c)) ? "/shop/items" : "/shop")} />
+        )}
       </div>
+      <button onClick={async () => { await getSupabase().auth.signOut(); router.replace("/"); }} className="mt-6 w-full text-center text-xs text-gray-500 underline">{language === "hi" ? "दूसरा ईमेल इस्तेमाल करें" : "Use different email"}</button>
     </main>
   );
 }

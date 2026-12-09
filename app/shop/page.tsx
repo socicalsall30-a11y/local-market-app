@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShopNav } from "@/components/Nav";
@@ -9,6 +10,7 @@ import { getSupabase } from "@/lib/supabase";
 interface News { id: string; text_en: string; text_hi: string }
 
 export default function ShopHome() {
+  const { language, bi } = useLanguage();
   const { shop, setShop, loading } = useShop();
   const [news, setNews] = useState<News[]>([]);
   const [newOrders, setNewOrders] = useState(0);
@@ -50,31 +52,31 @@ export default function ShopHome() {
   if (loading || !shop) return <SkeletonList />;
 
   const tickerText = news.length
-    ? news.map((n) => `📰 ${n.text_en} / ${n.text_hi}`).join("   •   ")
-    : "📰 Welcome to Local Market / लोकल मार्केट में आपका स्वागत है   •   Keep your rates updated to get more customers / ज़्यादा ग्राहकों के लिए रेट अपडेट रखें";
+    ? news.map((n) => `📰 ${language === "hi" ? n.text_hi || n.text_en : n.text_en || n.text_hi}`).join("   •   ")
+    : bi("📰 Welcome to Local Market / लोकल मार्केट में आपका स्वागत है   •   Keep your rates updated to get more customers / ज़्यादा ग्राहकों के लिए रेट अपडेट रखें");
 
   return (
     <div className="pb-24">
       <header className="flex items-center justify-between bg-blue-700 px-4 py-3 text-white">
         <div className="min-w-0">
           <b className="block truncate">{shop.name}</b>
-          <span className="text-xs">{shop.verified ? "✔ Verified / सत्यापित" : "⏳ Verification pending / सत्यापन बाकी"}</span>
+          <span className="text-xs">{shop.verified ? bi("✔ Verified / सत्यापित") : bi("⏳ Verification pending / सत्यापन बाकी")}</span>
         </div>
-        <Link href="/shop/orders" aria-label="Order bell / ऑर्डर घंटी" className="relative text-2xl">
+        <Link href="/shop/orders" aria-label={bi("Order bell / ऑर्डर घंटी")} className="relative text-2xl">
           🔔{newOrders > 0 && <span className="absolute -right-2 -top-1 rounded-full bg-red-500 px-1.5 text-xs font-bold">{newOrders}</span>}
         </Link>
       </header>
 
       {/* Scrolling bilingual NEWS ticker */}
-      <div className="overflow-hidden bg-yellow-100 py-2 text-sm font-semibold text-yellow-900" aria-label="News / समाचार">
+      <div className="overflow-hidden bg-yellow-100 py-2 text-sm font-semibold text-yellow-900" aria-label={bi("News / समाचार")}>
         <span className="ticker">{tickerText}</span>
       </div>
 
       <div className="space-y-4 p-4">
         <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow">
           <div>
-            <b>Shop {shop.is_open ? "OPEN / खुली है" : "CLOSED / बंद है"}</b>
-            <div className="text-xs text-gray-500">Customers see you only when open. / खुले होने पर ही ग्राहक आपको देखेंगे।</div>
+            <b>{language === "hi" ? "दुकान" : "Shop"} {shop.is_open ? bi("OPEN / खुली है") : bi("CLOSED / बंद है")}</b>
+            <div className="text-xs text-gray-500">{language === "hi" ? "खुले होने पर ही ग्राहक आपको देखेंगे।" : "Customers see you only when open."}</div>
           </div>
           <button onClick={toggleOpen} role="switch" aria-checked={shop.is_open}
             className={`relative h-8 w-14 flex-none rounded-full transition ${shop.is_open ? "bg-green-500" : "bg-gray-300"}`}>
@@ -85,22 +87,22 @@ export default function ShopHome() {
         {/* Role switch */}
         <Link href="/customer" className="flex items-center justify-center gap-3 rounded-2xl bg-blue-700 p-4 text-white shadow-lg">
           <span className="text-2xl">🔁</span>
-          <span className="text-center font-bold">Switch to Customer View<br /><span className="font-semibold">(मार्केट रेट देखें)</span></span>
+          <span className="text-center font-bold">{language === "hi" ? "ग्राहक व्यू पर जाएं (मार्केट रेट देखें)" : "Switch to Customer View (see market rates)"}</span>
         </Link>
 
-        <h2 className="font-bold">Dashboard stats</h2>
+        <h2 className="font-bold">{language === "hi" ? "डैशबोर्ड आंकड़े" : "Dashboard stats"}</h2>
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white p-3 shadow"><div className="text-xs text-gray-600">Today&apos;s Orders (आज के ऑर्डर)</div><div className="text-2xl font-extrabold">{todayOrders}</div></div>
-          <div className="rounded-2xl bg-white p-3 shadow"><div className="text-xs text-gray-600">Total Sales (कुल बिक्री)</div><div className="text-2xl font-extrabold">₹{sales}</div></div>
+          <div className="rounded-2xl bg-white p-3 shadow"><div className="text-xs text-gray-600">{language === "hi" ? "आज के ऑर्डर" : "Today&apos;s Orders"}</div><div className="text-2xl font-extrabold">{todayOrders}</div></div>
+          <div className="rounded-2xl bg-white p-3 shadow"><div className="text-xs text-gray-600">{language === "hi" ? "कुल बिक्री" : "Total Sales"}</div><div className="text-2xl font-extrabold">₹{sales}</div></div>
         </div>
         <div className="rounded-2xl bg-white p-3 shadow text-sm">
-          Your rating / आपकी रेटिंग: <Stars value={rating.avg} count={rating.n} />
+          {language === "hi" ? "आपकी रेटिंग:" : "Your rating:"} <Stars value={rating.avg} count={rating.n} />
         </div>
 
-        <h2 className="font-bold">Quick actions</h2>
+        <h2 className="font-bold">{language === "hi" ? "क्विक एक्शन" : "Quick actions"}</h2>
         <div className="grid grid-cols-2 gap-3 text-sm font-semibold">
-          <Link href="/shop/profile" className="rounded-2xl bg-white p-3 shadow">Manage Shop<br /><span className="font-normal">दुकान का प्रबंधन</span></Link>
-          <Link href="/shop/items" className="rounded-2xl bg-white p-3 shadow">Item Directory<br /><span className="font-normal">सामान की सूची</span></Link>
+          <Link href="/shop/profile" className="rounded-2xl bg-white p-3 shadow">{language === "hi" ? "दुकान का प्रबंधन" : "Manage Shop"}</Link>
+          <Link href="/shop/items" className="rounded-2xl bg-white p-3 shadow">{language === "hi" ? "सामान की सूची" : "Item Directory"}</Link>
         </div>
       </div>
       <ShopNav />

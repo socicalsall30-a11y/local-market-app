@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { pickLang } from "@/lib/i18n";
 
 export type Language = "en" | "hi";
 
@@ -10,6 +11,8 @@ type LanguageContextValue = {
   language: Language;
   setLanguage: (language: Language) => void;
   t: (english: string, hindi: string) => string;
+  // Picks the selected language out of an "English / हिंदी" string.
+  bi: (text: string) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -20,16 +23,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(LANGUAGE_KEY);
-      if (saved === "en" || saved === "hi") setLanguageState(saved);
-      else localStorage.setItem(LANGUAGE_KEY, "en");
+      if (saved === "en" || saved === "hi") {
+        setLanguageState(saved);
+        document.documentElement.lang = saved;
+      }
     } catch {
       // Storage may be unavailable in private browsing; English remains the safe default.
     }
   }, []);
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
 
   function setLanguage(next: Language) {
     setLanguageState(next);
@@ -37,7 +38,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = next === "hi" ? "hi" : "en";
   }
 
-  const value = useMemo(() => ({ language, setLanguage, t: (english: string, hindi: string) => language === "hi" ? hindi : english }), [language]);
+  const value = useMemo(() => ({
+    language,
+    setLanguage,
+    t: (english: string, hindi: string) => (language === "hi" ? hindi : english),
+    bi: (text: string) => pickLang(text, language),
+  }), [language]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
@@ -59,6 +65,5 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
 }
 
 export function DeveloperCredit({ className = "" }: { className?: string }) {
-  const { t } = useLanguage();
-  return <p className={`font-mono text-[10px] font-normal tracking-wide text-slate-400 ${className}`}>{t("Developed by Chandan Sharma", "निर्माता: चंदन शर्मा")}</p>;
+  return <p className={`font-mono text-[10px] font-normal tracking-wide text-slate-400 ${className}`}>Developed by Chandan Sharma</p>;
 }

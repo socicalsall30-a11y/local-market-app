@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -6,15 +7,14 @@ import { getSupabase } from "@/lib/supabase";
 import { ITEM_BY_ID } from "@/lib/items";
 import { quoteDelivery, deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
 import { Stars, SkeletonList } from "@/components/ui";
-import { useLanguage } from "@/components/LanguageProvider";
 import type { OrderLine, Shop, ShopItemRow } from "@/lib/types";
 
 type PayMethod = "COD" | "UPI_ON_DELIVERY";
 
 export default function ShopPage() {
+  const { language, bi } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { language } = useLanguage();
   const [shop, setShop] = useState<Shop | null>(null);
   const [rows, setRows] = useState<ShopItemRow[]>([]);
   const [rating, setRating] = useState<{ avg: number; n: number; mine: number }>({ avg: 0, n: 0, mine: 0 });
@@ -54,10 +54,10 @@ export default function ShopPage() {
     () =>
       rows.filter((r) => (qty[r.item_id] ?? 0) > 0).map((r) => ({
         item_id: r.item_id,
-        name: ITEM_BY_ID.get(r.item_id) ? (language === "hi" ? ITEM_BY_ID.get(r.item_id)!.hi : ITEM_BY_ID.get(r.item_id)!.en) : (language === "hi" ? r.custom_name_hi || r.custom_name_en || "" : r.custom_name_en || r.custom_name_hi || ""),
+        name: ITEM_BY_ID.get(r.item_id) ? `${ITEM_BY_ID.get(r.item_id)!.en} (${ITEM_BY_ID.get(r.item_id)!.hi})` : `${r.custom_name_hi ?? ""} ${r.custom_name_en ?? ""}`.trim(),
         price: r.price, unit: r.unit, qty: qty[r.item_id],
       })),
-    [rows, qty, language]
+    [rows, qty]
   );
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
   const quote = shop ? quoteDelivery(shop, subtotal) : { fee: 0, isFree: false, amountToFree: 0 };
@@ -74,25 +74,26 @@ export default function ShopPage() {
 
   async function placeOrder() {
     if (!shop || lines.length === 0) return;
-    if (mode === "delivery" && address.trim().length < 5) { setMsg("Enter delivery address / डिलीवरी का पता लिखें"); return; }
+    if (mode === "delivery" && address.trim().length < 5) { setMsg(bi("Enter delivery address / डिलीवरी का पता लिखें")); return; }
     setBusy(true); setMsg(null);
     const sb = getSupabase();
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { router.replace("/"); return; }
+    // Server recalculates prices, stock and delivery fee; the totals shown here are only a preview.
     const { error } = await sb.rpc("create_order_secure", {
       p_shop_id: shop.id,
-      p_items: lines.map((line) => ({ item_id: line.item_id, qty: line.qty, name: line.name })),
+      p_items: lines.map((l) => ({ item_id: l.item_id, qty: l.qty, name: l.name })),
       p_delivery_type: mode,
       p_address: mode === "delivery" ? address.trim() : null,
       p_payment: pay,
     });
     setBusy(false);
     if (error) {
-      const message = (error.message || "").toLowerCase();
+      const m = (error.message || "").toLowerCase();
       setMsg(
-        message.includes("out of stock") ? "Some item is out of stock. Refresh. / कोई सामान उपलब्ध नहीं, पेज रिफ्रेश करें" :
-        message.includes("closed") ? "Shop is closed now. / दुकान अभी बंद है" :
-        "Order failed. Try again. / ऑर्डर नहीं हुआ, फिर कोशिश करें"
+        m.includes("out of stock") ? bi("Some item is out of stock. Refresh. / कोई सामान उपलब्ध नहीं, पेज रिफ्रेश करें") :
+        m.includes("closed") ? bi("Shop is closed now. / दुकान अभी बंद है") :
+        bi("Order failed. Try again. / ऑर्डर नहीं हुआ, फिर कोशिश करें")
       );
       return;
     }
@@ -100,37 +101,37 @@ export default function ShopPage() {
   }
 
   if (loading) return <SkeletonList />;
-  if (!shop) return <p className="p-6">Shop not found / दुकान नहीं मिली</p>;
+  if (!shop) return <p className="p-6">{language === "hi" ? "दुकान नहीं मिली" : "Shop not found"}</p>;
 
   return (
     <div className="pb-48">
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-blue-700 px-3 py-3 text-white">
-        <Link href="/customer" aria-label="Back / वापस" className="text-xl">←</Link>
+        <Link href="/customer" aria-label={bi("Back / वापस")} className="text-xl">←</Link>
         <b className="truncate">{shop.name}</b>
       </header>
 
       <div className="space-y-1 p-4 text-sm">
         <div className="flex items-center justify-between">
           <Stars value={rating.avg} count={rating.n} />
-          <span>⏱ ~{shop.delivery_minutes} Min / मिनट</span>
+          <span>⏱ ~{shop.delivery_minutes} {language === "hi" ? "मिनट" : "Min"}</span>
         </div>
-    <p className="font-semibold text-green-700">🚚 {deliveryBadge(shop, language)}</p>
+        <p className="font-semibold text-green-700">🚚 {bi(deliveryBadge(shop))}</p>
         <p className="text-gray-600">📍 {shop.address}</p>
         <div className="flex gap-2 pt-2">
-          <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center font-semibold text-white">📞 Call / कॉल</a>
+          <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center font-semibold text-white">{language === "hi" ? "कॉल" : "📞 Call"}</a>
           <a href={whatsappLink(shop.phone, `Namaste ${shop.name}, I want to order.`)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-xl bg-green-600 py-2 text-center font-semibold text-white">💬 WhatsApp</a>
         </div>
         <div className="pt-2">
-          Rate this shop / रेटिंग दें:{" "}
+          {language === "hi" ? "रेटिंग दें:" : "Rate this shop:"}{" "}
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} onClick={() => rate(n)} aria-label={`${n} star`} className={`text-2xl ${n <= rating.mine ? "text-amber-500" : "text-gray-300"}`}>★</button>
           ))}
         </div>
       </div>
 
-      <h2 className="px-4 font-bold">Items / सामान</h2>
+      <h2 className="px-4 font-bold">{language === "hi" ? "सामान" : "Items"}</h2>
       <ul className="divide-y">
-        {rows.length === 0 && <li className="p-4 text-sm text-gray-500">No items in stock. / कोई सामान उपलब्ध नहीं।</li>}
+        {rows.length === 0 && <li className="p-4 text-sm text-gray-500">{language === "hi" ? "कोई सामान उपलब्ध नहीं।" : "No items in stock."}</li>}
         {rows.map((r) => {
           const it = ITEM_BY_ID.get(r.item_id);
           const q = qty[r.item_id] ?? 0;
@@ -154,32 +155,32 @@ export default function ShopPage() {
       {lines.length > 0 && (
         <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 space-y-2 border-t bg-white p-3 text-sm shadow-lg">
           <div className="flex gap-2">
-            <button onClick={() => setMode("delivery")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "delivery" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>🚚 Delivery / डिलीवरी</button>
+            <button onClick={() => setMode("delivery")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "delivery" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>{language === "hi" ? "डिलीवरी" : "🚚 Delivery"}</button>
             {shop.allows_pickup && (
-              <button onClick={() => setMode("pickup")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "pickup" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>🏃 Self Pickup / खुद लें</button>
+              <button onClick={() => setMode("pickup")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "pickup" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>{language === "hi" ? "खुद लें" : "🏃 Self Pickup"}</button>
             )}
           </div>
           {mode === "delivery" && (
             <>
-              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Delivery address / डिलीवरी का पता" className="w-full rounded-lg border px-3 py-2" />
+              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={bi("Delivery address / डिलीवरी का पता")} className="w-full rounded-lg border px-3 py-2" />
               {!quote.isFree && quote.amountToFree > 0 && (
-                <p className="text-xs text-amber-700">Add ₹{quote.amountToFree} more for FREE delivery / फ्री डिलीवरी के लिए ₹{quote.amountToFree} और जोड़ें</p>
+                <p className="text-xs text-amber-700">{language === "hi" ? `फ्री डिलीवरी के लिए ₹${quote.amountToFree} और जोड़ें` : `Add ₹${quote.amountToFree} more for FREE delivery`}</p>
               )}
             </>
           )}
           <div className="flex gap-2 text-xs">
-            <label className="flex flex-1 items-center gap-1"><input type="radio" checked={pay === "COD"} onChange={() => setPay("COD")} /> Cash on Delivery / कैश</label>
-            <label className="flex flex-1 items-center gap-1"><input type="radio" checked={pay === "UPI_ON_DELIVERY"} onChange={() => setPay("UPI_ON_DELIVERY")} /> UPI on Delivery / UPI</label>
+            <label className="flex flex-1 items-center gap-1"><input type="radio" checked={pay === "COD"} onChange={() => setPay("COD")} /> {language === "hi" ? "कैश ऑन डिलीवरी" : "Cash on Delivery"}</label>
+            <label className="flex flex-1 items-center gap-1"><input type="radio" checked={pay === "UPI_ON_DELIVERY"} onChange={() => setPay("UPI_ON_DELIVERY")} /> {language === "hi" ? "डिलीवरी पर UPI" : "UPI on Delivery"}</label>
           </div>
           <div className="flex items-center justify-between">
-            <span>Items ₹{subtotal} + {fee === 0 ? "Delivery FREE / डिलीवरी फ्री" : `Delivery ₹${fee}`}</span>
+            <span>Items ₹{subtotal} + {fee === 0 ? bi("Delivery FREE / डिलीवरी फ्री") : `Delivery ₹${fee}`}</span>
             <b className="text-lg">₹{total}</b>
           </div>
           {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
           <button onClick={placeOrder} disabled={busy} className="w-full rounded-xl bg-green-600 py-3 font-bold text-white disabled:bg-green-300">
-            {busy ? "Placing… / भेज रहे हैं…" : "Place Order / ऑर्डर करें"}
+            {busy ? bi("Placing… / भेज रहे हैं…") : bi("Place Order / ऑर्डर करें")}
           </button>
-          <p className="text-center text-[11px] text-gray-500">Pay only when you receive. / सामान मिलने पर ही भुगतान करें।</p>
+          <p className="text-center text-[11px] text-gray-500">{language === "hi" ? "सामान मिलने पर ही भुगतान करें।" : "Pay only when you receive."}</p>
         </div>
       )}
     </div>

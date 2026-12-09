@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShopNav } from "@/components/Nav";
@@ -8,6 +9,7 @@ import { useShop } from "@/lib/useShop";
 import { getSupabase } from "@/lib/supabase";
 
 export default function ShopProfile() {
+  const { language, bi } = useLanguage();
   const router = useRouter();
   const { shop, setShop, loading } = useShop();
   const [email, setEmail] = useState<string | null>(null);
@@ -21,13 +23,13 @@ export default function ShopProfile() {
 
   return (
     <div className="pb-24">
-      <header className="bg-blue-700 px-4 py-3 font-bold text-white">Profile Edit / प्रोफ़ाइल बदलें</header>
+      <header className="bg-blue-700 px-4 py-3 font-bold text-white">{language === "hi" ? "प्रोफ़ाइल बदलें" : "Profile Edit"}</header>
       <div className="space-y-4 p-4">
-        <ShopForm userId={shop.owner_id} email={email} initial={shop} submitLabel="Save Changes / बदलाव सेव करें"
+        <ShopForm userId={shop.owner_id} email={email} initial={shop} submitLabel={bi("Save Changes / बदलाव सेव करें")}
           onDone={(s) => { setShop(s); setSaved(true); }} />
-        {saved && <p className="text-sm text-green-700">Saved ✔ / सेव हो गया</p>}
+        {saved && <p className="text-sm text-green-700">{language === "hi" ? "सेव हो गया" : "Saved ✔"}</p>}
         <button onClick={async () => { await getSupabase().auth.signOut(); router.replace("/"); }}
-          className="w-full rounded-xl border-2 border-red-500 py-3 font-semibold text-red-600">Logout / लॉग आउट</button>
+          className="w-full rounded-xl border-2 border-red-500 py-3 font-semibold text-red-600">{language === "hi" ? "लॉग आउट" : "Logout"}</button>
       </div>
       <ShopNav />
     </div>
