@@ -23,7 +23,9 @@ type LocationStatus = "locating" | "found" | "unavailable" | "manual" | "saved";
 function formatShopSaveError(error: { code?: string; message?: string } | null, language: "en" | "hi") {
   const detail = (error?.message || "Supabase returned no saved shop row.").replace(/\s+/g, " ").slice(0, 240);
   const reason = error?.code ? `${error.code}: ${detail}` : detail;
-  return language === "hi" ? `दुकान सेव नहीं हुई: ${reason}` : `Could not save shop: ${reason}`;
+  return language === "hi"
+    ? `सेव नहीं हुआ। फिर कोशिश करें। (${reason})`
+    : `Could not save. Try again. (${reason})`;
 }
 
 const ShopLocationMap = dynamic(() => import("./ShopLocationMap"), {
