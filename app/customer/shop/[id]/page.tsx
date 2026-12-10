@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { ITEM_BY_ID } from "@/lib/items";
 import { quoteDelivery, deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
-import { Stars, SkeletonList } from "@/components/ui";
+import { Badge, Stars, SkeletonList } from "@/components/ui";
 import type { OrderLine, Shop, ShopItemRow } from "@/lib/types";
 
 type PayMethod = "COD" | "UPI_ON_DELIVERY";
@@ -107,7 +107,7 @@ export default function ShopPage() {
     <div className="pb-48">
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-blue-700 px-3 py-3 text-white">
         <Link href="/customer" aria-label={bi("Back / वापस")} className="text-xl">←</Link>
-        <b className="truncate">{shop.name}</b>
+        <b className="lm-classic-serif truncate">{shop.name}</b>
       </header>
 
       <div className="space-y-1 p-4 text-sm">
@@ -115,7 +115,7 @@ export default function ShopPage() {
           <Stars value={rating.avg} count={rating.n} />
           <span>⏱ ~{shop.delivery_minutes} {language === "hi" ? "मिनट" : "Min"}</span>
         </div>
-        <p className="font-semibold text-green-700">🚚 {bi(deliveryBadge(shop))}</p>
+        <p><Badge color="green">🚚 {bi(deliveryBadge(shop))}</Badge></p>
         <p className="text-gray-600">📍 {shop.address}</p>
         <div className="flex gap-2 pt-2">
           <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center font-semibold text-white">{language === "hi" ? "कॉल" : "📞 Call"}</a>
@@ -129,7 +129,7 @@ export default function ShopPage() {
         </div>
       </div>
 
-      <h2 className="px-4 font-bold">{language === "hi" ? "सामान" : "Items"}</h2>
+      <h2 className="lm-display-heading px-4 font-extrabold">{language === "hi" ? "सामान" : "Items"}</h2>
       <ul className="divide-y">
         {rows.length === 0 && <li className="p-4 text-sm text-gray-500">{language === "hi" ? "कोई सामान उपलब्ध नहीं।" : "No items in stock."}</li>}
         {rows.map((r) => {
@@ -139,7 +139,7 @@ export default function ShopPage() {
             <li key={r.item_id} className="flex items-center gap-3 px-4 py-3">
               <span className="text-3xl">{it?.icon ?? "🛍️"}</span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">{it ? (language === "hi" ? it.hi : it.en) : (language === "hi" ? r.custom_name_hi || r.custom_name_en : r.custom_name_en || r.custom_name_hi)}</div>
+                <div className="lm-classic-serif truncate font-semibold">{it ? (language === "hi" ? it.hi : it.en) : (language === "hi" ? r.custom_name_hi || r.custom_name_en : r.custom_name_en || r.custom_name_hi)}</div>
                 <div className="text-green-700">₹{r.price} / {r.unit}</div>
               </div>
               <div className="flex items-center gap-2">

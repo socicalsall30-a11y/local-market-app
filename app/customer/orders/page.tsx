@@ -35,14 +35,14 @@ export default function CustomerOrders() {
   const Card = ({ o }: { o: Row }) => (
     <div className="rounded-xl border bg-white p-3 text-sm shadow-sm">
       <div className="flex items-center justify-between">
-        <b>{o.shops?.name ?? "Shop"}</b>
+        <b className="lm-classic-serif">{o.shops?.name ?? "Shop"}</b>
         {o.status === "accepted" && <Badge color="blue">{language === "hi" ? "स्वीकृत" : "Accepted"}</Badge>}
         {o.status === "completed" && <Badge color="green">{language === "hi" ? "पूरा" : "Done"}</Badge>}
         {o.status === "cancelled" && <Badge color="red">{language === "hi" ? "रद्द" : "Cancelled"}</Badge>}
         {o.status === "pending" && <Badge color="amber">{language === "hi" ? "इंतज़ार" : "Waiting"}</Badge>}
       </div>
       <ul className="mt-1 text-xs text-gray-600">
-        {o.items.map((l) => <li key={l.item_id}>{bi(l.name)} × {l.qty}</li>)}
+        {o.items.map((l) => <li key={l.item_id} className="lm-classic-serif">{bi(l.name)} × {l.qty}</li>)}
       </ul>
       <div className="mt-1">₹{o.total} · {o.payment_method === "COD" ? bi("Cash on Delivery / कैश") : "UPI on Delivery"} · {o.delivery_type === "pickup" ? bi("Pickup / खुद लेना") : bi("Delivery / डिलीवरी")}</div>
       {o.status === "pending" && (
@@ -56,13 +56,13 @@ export default function CustomerOrders() {
       <header className="bg-blue-700 px-4 py-3 font-bold text-white">{language === "hi" ? "मेरे ऑर्डर" : "My Orders"}</header>
       {rows === null ? <SkeletonList /> : (
         <div className="space-y-4 p-4">
-          <section><h2 className="mb-2 font-bold">{language === "hi" ? "चालू ऑर्डर" : "Current Order"}</h2>
+          <section><h2 className="lm-display-heading mb-2 font-extrabold">{language === "hi" ? "चालू ऑर्डर" : "Current Order"}</h2>
             {current.length === 0 ? <p className="text-sm text-gray-500">{language === "hi" ? "कोई नहीं" : "None"}</p> : <div className="space-y-2">{current.map((o) => <Card key={o.id} o={o} />)}</div>}
           </section>
-          <section><h2 className="mb-2 font-bold text-blue-700">{language === "hi" ? "स्वीकृत" : "Accepted"}</h2>
+          <section><h2 className="lm-display-heading mb-2 font-extrabold text-blue-700">{language === "hi" ? "स्वीकृत" : "Accepted"}</h2>
             {accepted.length === 0 ? <p className="text-sm text-gray-500">{language === "hi" ? "कोई नहीं" : "None"}</p> : <div className="space-y-2">{accepted.map((o) => <Card key={o.id} o={o} />)}</div>}
           </section>
-          <section><h2 className="mb-2 font-bold text-red-600">{language === "hi" ? "रद्द" : "Cancelled"}</h2>
+          <section><h2 className="lm-display-heading mb-2 font-extrabold text-red-600">{language === "hi" ? "रद्द" : "Cancelled"}</h2>
             {cancelled.length === 0 ? <p className="text-sm text-gray-500">{language === "hi" ? "कोई नहीं" : "None"}</p> : <div className="space-y-2">{cancelled.map((o) => <Card key={o.id} o={o} />)}</div>}
           </section>
         </div>

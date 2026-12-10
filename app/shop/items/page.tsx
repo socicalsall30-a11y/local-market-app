@@ -112,7 +112,7 @@ export default function ShopItems() {
             <input type="checkbox" className="h-6 w-6 flex-none" checked={r.checked} onChange={(e) => patch(r.item_id, { checked: e.target.checked })} aria-label={`Select ${r.en}`} />
             <span className="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-gray-100 text-2xl">{r.icon}</span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold">{language === "hi" ? r.hi || r.en : r.en || r.hi}</div>
+              <div className="lm-classic-serif truncate text-sm font-bold">{language === "hi" ? r.hi || r.en : r.en || r.hi}</div>
               <div className="mt-1 flex items-center gap-1">
                 <span>₹</span>
                 <input value={r.price} inputMode="decimal" onChange={(e) => patch(r.item_id, { price: e.target.value.replace(/[^\d.]/g, ""), checked: true })} className="w-16 rounded-lg border px-2 py-1 text-sm" aria-label="Rate" />

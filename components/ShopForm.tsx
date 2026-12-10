@@ -197,7 +197,7 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
           </label>
           <section className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold">{language === "hi" ? "दुकान की जगह चुनें" : "Set shop location"}</h2>
+              <h2 className="lm-display-heading text-sm font-extrabold">{language === "hi" ? "दुकान की जगह चुनें" : "Set shop location"}</h2>
               <button type="button" onClick={() => void detect(true)} disabled={gpsBusy} className="rounded-xl border-2 border-blue-700 px-3 py-2 text-sm font-semibold text-blue-700 disabled:opacity-60">
                 {gpsBusy
                   ? (language === "hi" ? "लोकेशन खोज रहे हैं…" : "Locating…")
@@ -236,17 +236,17 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
 
       {step === 2 && (
         <>
-          <h2 className="text-lg font-bold">{language === "hi" ? "कैटेगरी चुनें" : "Category Selection"}</h2>
+          <h2 className="lm-display-heading text-lg font-extrabold">{language === "hi" ? "कैटेगरी चुनें" : "Category Selection"}</h2>
           <fieldset>
             <legend className="font-bold">{language === "hi" ? "दुकानें" : "Shops"}</legend>
             {SHOP_CATEGORIES.map((c) => (
-              <label key={c.id} className="flex items-center gap-3 py-1.5"><input type="checkbox" className="h-5 w-5" checked={cats.includes(c.id)} onChange={() => toggle(c.id)} /> {language === "hi" ? c.hi : c.en}</label>
+              <label key={c.id} className="lm-classic-serif flex items-center gap-3 py-1.5"><input type="checkbox" className="h-5 w-5" checked={cats.includes(c.id)} onChange={() => toggle(c.id)} /> {language === "hi" ? c.hi : c.en}</label>
             ))}
           </fieldset>
           <fieldset>
             <legend className="font-bold">{language === "hi" ? "मिस्त्री, कामगार और शिक्षक" : "Mistri, Workers &amp; Teachers"}</legend>
             {SERVICE_CATEGORIES.map((c) => (
-              <label key={c.id} className="flex items-center gap-3 py-1.5"><input type="checkbox" className="h-5 w-5" checked={cats.includes(c.id)} onChange={() => toggle(c.id)} /> {language === "hi" ? c.hi : c.en}</label>
+              <label key={c.id} className="lm-classic-serif flex items-center gap-3 py-1.5"><input type="checkbox" className="h-5 w-5" checked={cats.includes(c.id)} onChange={() => toggle(c.id)} /> {language === "hi" ? c.hi : c.en}</label>
             ))}
           </fieldset>
 

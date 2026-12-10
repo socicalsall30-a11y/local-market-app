@@ -59,8 +59,8 @@ export default function ShopHome() {
     <div className="pb-24">
       <header className="flex items-center justify-between bg-blue-700 px-4 py-3 text-white">
         <div className="min-w-0">
-          <b className="block truncate">{shop.name}</b>
-          <span className="text-xs">{shop.verified ? bi("✔ Verified / सत्यापित") : bi("⏳ Verification pending / सत्यापन बाकी")}</span>
+          <b className="lm-classic-serif block truncate">{shop.name}</b>
+          <span className="lm-promo-inline text-xs">{shop.verified ? bi("✔ Verified / सत्यापित") : bi("⏳ Verification pending / सत्यापन बाकी")}</span>
         </div>
         <Link href="/shop/orders" aria-label={bi("Order bell / ऑर्डर घंटी")} className="relative text-2xl">
           🔔{newOrders > 0 && <span className="absolute -right-2 -top-1 rounded-full bg-red-500 px-1.5 text-xs font-bold">{newOrders}</span>}
@@ -90,7 +90,7 @@ export default function ShopHome() {
           <span className="text-center font-bold">{language === "hi" ? "ग्राहक व्यू पर जाएं (मार्केट रेट देखें)" : "Switch to Customer View (see market rates)"}</span>
         </Link>
 
-        <h2 className="font-bold">{language === "hi" ? "डैशबोर्ड आंकड़े" : "Dashboard stats"}</h2>
+        <h2 className="lm-display-heading font-extrabold">{language === "hi" ? "डैशबोर्ड आंकड़े" : "Dashboard stats"}</h2>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-white p-3 shadow"><div className="text-xs text-gray-600">{language === "hi" ? "आज के ऑर्डर" : "Today&apos;s Orders"}</div><div className="text-2xl font-extrabold">{todayOrders}</div></div>
           <div className="rounded-2xl bg-white p-3 shadow"><div className="text-xs text-gray-600">{language === "hi" ? "कुल बिक्री" : "Total Sales"}</div><div className="text-2xl font-extrabold">₹{sales}</div></div>
@@ -99,7 +99,7 @@ export default function ShopHome() {
           {language === "hi" ? "आपकी रेटिंग:" : "Your rating:"} <Stars value={rating.avg} count={rating.n} />
         </div>
 
-        <h2 className="font-bold">{language === "hi" ? "क्विक एक्शन" : "Quick actions"}</h2>
+        <h2 className="lm-display-heading font-extrabold">{language === "hi" ? "क्विक एक्शन" : "Quick actions"}</h2>
         <div className="grid grid-cols-2 gap-3 text-sm font-semibold">
           <Link href="/shop/profile" className="rounded-2xl bg-white p-3 shadow">{language === "hi" ? "दुकान का प्रबंधन" : "Manage Shop"}</Link>
           <Link href="/shop/items" className="rounded-2xl bg-white p-3 shadow">{language === "hi" ? "सामान की सूची" : "Item Directory"}</Link>

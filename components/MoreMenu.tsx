@@ -57,7 +57,7 @@ export default function MoreMenu({ userName, triggerClassName, children }: Props
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 id="lm-more-menu-title" className="text-lg font-extrabold text-slate-900">☰ {t("More", "और")}</h2>
+                <h2 id="lm-more-menu-title" className="lm-display-heading text-lg font-extrabold text-slate-900">☰ {t("More", "और")}</h2>
                 <p className="mt-0.5 text-xs text-slate-600">👤 {userName || t("Guest", "अतिथि")}</p>
               </div>
               <button type="button" onClick={close} aria-label={t("Close menu", "मेनू बंद करें")} className="rounded-lg px-3 py-2 text-xl font-bold text-slate-600 hover:bg-slate-100">×</button>
@@ -85,7 +85,7 @@ export default function MoreMenu({ userName, triggerClassName, children }: Props
             {children?.(close)}
 
             <section className="mt-4 rounded-2xl border border-slate-200 p-3" aria-labelledby="lm-about-title">
-              <h3 id="lm-about-title" className="font-extrabold text-slate-900">{t("About Us", "हमारे बारे में")}</h3>
+              <h3 id="lm-about-title" className="lm-display-heading font-extrabold text-slate-900">{t("About Us", "हमारे बारे में")}</h3>
               <p className="mt-1 text-sm text-slate-600">{t("Local Market helps customers find nearby shops, services, and workers.", "लोकल मार्केट ग्राहकों को पास की दुकानें, सेवाएं और कामगार खोजने में मदद करता है।")}</p>
               <address className="mt-2 not-italic text-sm text-slate-700"><b>{t("Address:", "पता:")}</b> NOIDA, UP, India</address>
               <a className="mt-2 block break-all text-sm font-semibold text-blue-700 underline" href="mailto:socicalsall30@gmail.com">{t("Email ID:", "ईमेल पता:")} socicalsall30@gmail.com</a>
@@ -94,7 +94,7 @@ export default function MoreMenu({ userName, triggerClassName, children }: Props
             </section>
 
             <section className="mt-3 rounded-2xl border border-green-200 bg-green-50 p-3" aria-labelledby="lm-care-title">
-              <h3 id="lm-care-title" className="font-extrabold text-slate-900">{t("Customer Care", "ग्राहक सहायता")}</h3>
+              <h3 id="lm-care-title" className="lm-display-heading font-extrabold text-slate-900">{t("Customer Care", "ग्राहक सहायता")}</h3>
               <a className="mt-2 block text-sm font-semibold text-blue-700 underline" href="tel:+919147725191">{t("Customer Care Number:", "ग्राहक सहायता नंबर:")} +91 91477 25191</a>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <a className="rounded-xl bg-blue-700 px-3 py-2 text-center text-xs font-bold text-white" href="tel:+919147725191">{t("Call Support", "कॉल सहायता")}</a>

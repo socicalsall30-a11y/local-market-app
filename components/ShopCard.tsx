@@ -33,7 +33,7 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-base font-bold">{shop.name}</h3>
+            <h3 className="lm-classic-serif truncate text-base font-bold">{shop.name}</h3>
             <button onClick={() => onToggleLike(shop.id)} aria-label={bi("Like / पसंद")} className="text-xl">
               {liked ? "❤️" : "🤍"}
             </button>
@@ -41,7 +41,7 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
           <p className="truncate text-xs text-gray-600">{shop.owner_name} · {shop.distance_km.toFixed(1)} km</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {shop.categories.slice(0, 3).map((c) => (
-              <Badge key={c} color={isServiceCategory(c) ? "amber" : "blue"}>{categoryLabel(c, language)}</Badge>
+              <Badge key={c} color={isServiceCategory(c) ? "amber" : "blue"} fontStyle="classic">{categoryLabel(c, language)}</Badge>
             ))}
             {shop.verified && <Badge color="green">{language === "hi" ? "सत्यापित" : "✔ Verified"}</Badge>}
             {!shop.is_open && <Badge color="red">{language === "hi" ? "बंद" : "Closed"}</Badge>}
@@ -68,7 +68,7 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
             <span>⏱ ~{shop.delivery_minutes} {language === "hi" ? "मिनट" : "Min"}</span>
             <Stars value={Number(shop.avg_rating)} count={Number(shop.rating_count)} />
           </div>
-          <div className="font-semibold text-green-700">🚚 {bi(deliveryBadge(shop))}</div>
+          <div><Badge color="green">🚚 {bi(deliveryBadge(shop))}</Badge></div>
           {shop.allows_pickup && <div className="text-gray-500">{language === "hi" ? "खुद लेने जाएं" : "🏃 Self pickup OK"}</div>}
         </div>
       )}

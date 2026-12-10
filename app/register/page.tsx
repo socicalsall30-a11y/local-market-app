@@ -31,7 +31,7 @@ export default function Register() {
 
   return (
     <main className="px-5 py-6">
-      <h1 className="text-xl font-bold">
+      <h1 className="lm-display-heading text-xl font-extrabold">
         {language === "hi" ? (role === "customer" ? "ग्राहक पंजीकरण" : "दुकानदार और मिस्त्री पंजीकरण") : (role === "customer" ? "Customer Registration" : "Shop Owner & Mistri Registration")}
       </h1>
       <div className="mt-5">

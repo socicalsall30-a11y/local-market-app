@@ -11,7 +11,7 @@ export function Stars({ value, count }: { value: number; count?: number }) {
         <span className="text-gray-300">{"★".repeat(5 - full)}</span>
       </span>
       <span className="text-xs text-gray-600">
-        {value > 0 ? value.toFixed(1) : bi("New / नया")}
+        {value > 0 ? value.toFixed(1) : <Badge color="gray">{bi("New / नया")}</Badge>}
         {count ? ` (${count})` : ""}
       </span>
     </span>
@@ -32,7 +32,7 @@ export function SkeletonList({ n = 3 }: { n?: number }) {
   );
 }
 
-export function Badge({ children, color = "gray" }: { children: React.ReactNode; color?: "gray" | "green" | "blue" | "red" | "amber" }) {
+export function Badge({ children, color = "gray", fontStyle = "promo" }: { children: React.ReactNode; color?: "gray" | "green" | "blue" | "red" | "amber"; fontStyle?: "promo" | "classic" }) {
   const map = {
     gray: "bg-gray-100 text-gray-700",
     green: "bg-green-100 text-green-800",
@@ -40,5 +40,5 @@ export function Badge({ children, color = "gray" }: { children: React.ReactNode;
     red: "bg-red-100 text-red-800",
     amber: "bg-amber-100 text-amber-800",
   } as const;
-  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${map[color]}`}>{children}</span>;
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${fontStyle === "classic" ? "lm-classic-serif" : "lm-promo-badge"} ${map[color]}`}>{children}</span>;
 }

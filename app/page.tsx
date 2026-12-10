@@ -17,7 +17,7 @@ export default function Landing() {
     <main className="flex min-h-screen flex-col px-5 py-10">
       <div className="text-center">
         <div className="text-5xl">🏪</div>
-        <h1 className="mt-3 text-3xl font-extrabold text-blue-800">
+        <h1 className="lm-display-heading mt-3 text-3xl font-extrabold text-blue-800">
           {language === "hi" ? "लोकल मार्केट" : "Local Market"}
         </h1>
         <p className="mt-3 text-sm text-gray-600">
@@ -44,7 +44,7 @@ export default function Landing() {
       </div>
 
       <section className="mt-10 space-y-2 text-sm text-gray-600">
-        <h2 className="text-base font-semibold text-gray-800">{language === "hi" ? "क्यों लोकल मार्केट?" : "Why Local Market?"}</h2>
+        <h2 className="lm-display-heading text-base font-extrabold text-gray-800">{language === "hi" ? "क्यों लोकल मार्केट?" : "Why Local Market?"}</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>{language === "hi" ? "पास की दुकानों के लाइव रेट" : "Live rates from shops near you"}</li>
           <li>{language === "hi" ? "आज का सबसे सस्ता भाव" : "Today&apos;s lowest price"}</li>

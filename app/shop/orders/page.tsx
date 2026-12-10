@@ -49,7 +49,7 @@ export default function ShopOrders() {
                 {o.status === "completed" && <Badge color="green">{language === "hi" ? "पूरा" : "Done"}</Badge>}
                 {o.status === "cancelled" && <Badge color="red">{language === "hi" ? "रद्द" : "Cancelled"}</Badge>}
               </div>
-              <ul className="mt-1 text-xs text-gray-700">{o.items.map((l) => <li key={l.item_id}>{bi(l.name)} × {l.qty} = ₹{l.price * l.qty}</li>)}</ul>
+              <ul className="mt-1 text-xs text-gray-700">{o.items.map((l) => <li key={l.item_id} className="lm-classic-serif">{bi(l.name)} × {l.qty} = ₹{l.price * l.qty}</li>)}</ul>
               <div className="mt-1">
                 Total ₹{o.total} ({o.delivery_fee === 0 ? bi("delivery free / डिलीवरी फ्री") : `delivery ₹${o.delivery_fee}`}) · {o.payment_method === "COD" ? bi("Cash on Delivery / कैश") : "UPI on Delivery"}
               </div>

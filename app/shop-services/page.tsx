@@ -92,7 +92,7 @@ export default function ShopServicesPage() {
           </button>
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-orange-200">{t("Local Market · Shop · Service", "लोकल मार्केट · दुकान · सेवाएं")}</div>
-            <h1 className="mt-0.5 text-xl font-extrabold tracking-tight sm:text-2xl">{t("Shop & Services", "दुकान और सेवाएँ")}</h1>
+            <h1 className="lm-display-heading mt-0.5 text-xl font-extrabold tracking-tight sm:text-2xl">{t("Shop & Services", "दुकान और सेवाएँ")}</h1>
           </div>
           <LanguageSwitcher className="relative z-10 border-white/40 bg-white text-slate-800" />
         </div>
@@ -108,10 +108,10 @@ export default function ShopServicesPage() {
 
       <section id="provider-categories" className="mx-auto max-w-3xl px-3 pt-5 sm:px-5" aria-labelledby="category-heading">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="category-heading" className="text-sm font-extrabold text-blue-900 sm:text-base">
+          <h2 id="category-heading" className="lm-display-heading text-sm font-extrabold text-blue-900 sm:text-base">
             {t("Select Category", "श्रेणी चुनें")}
           </h2>
-          <span className="rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-bold text-orange-800 sm:text-xs">
+          <span className="lm-promo-badge rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-bold text-orange-800 sm:text-xs">
             {t("20 options", "20 विकल्प")}
           </span>
         </div>
@@ -141,7 +141,7 @@ export default function ShopServicesPage() {
                 <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-100 via-amber-50 to-sky-100 text-3xl shadow-sm sm:h-16 sm:w-16 sm:text-4xl" aria-hidden="true">
                   {category.emoji}
                 </span>
-                <span className="line-clamp-2 text-[10px] font-extrabold leading-tight text-slate-800 sm:text-xs">{label}</span>
+                <span className="lm-classic-serif line-clamp-2 text-[10px] font-extrabold leading-tight text-slate-800 sm:text-xs">{label}</span>
                 {subtitle && <span className="mt-0.5 text-[9px] font-bold leading-tight text-slate-600">{subtitle}</span>}
               </button>
             );

@@ -40,7 +40,7 @@ export default function Lowest() {
 
   return (
     <div className="pb-24">
-      <header className="bg-green-700 px-4 py-3 font-bold text-white">{language === "hi" ? "आज का सबसे सस्ता भाव" : "Today&apos;s Lowest Price"}</header>
+      <header className="lm-display-heading bg-green-700 px-4 py-3 font-extrabold text-white">{language === "hi" ? "आज का सबसे सस्ता भाव" : "Today&apos;s Lowest Price"}</header>
       <div className="p-4">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={bi("Search item / सामान खोजें")} className="w-full rounded-xl border-2 px-4 py-3" />
       </div>
@@ -53,8 +53,8 @@ export default function Lowest() {
             <li key={r.item_id + r.unit} className="flex items-center gap-3 rounded-xl border bg-white p-3">
               <span className="text-3xl">{it?.icon ?? "🛍️"}</span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">{it ? `${it.hi} (${it.en})` : `${r.custom_name_hi ?? ""} ${r.custom_name_en ?? ""}`}</div>
-                <Link href={`/customer/shop/${r.shop_id}`} className="text-xs text-blue-700 underline">🏪 {r.shop_name} · {r.distance_km.toFixed(1)} km</Link>
+                <div className="lm-classic-serif truncate font-semibold">{it ? `${it.hi} (${it.en})` : `${r.custom_name_hi ?? ""} ${r.custom_name_en ?? ""}`}</div>
+                <Link href={`/customer/shop/${r.shop_id}`} className="lm-classic-serif text-xs text-blue-700 underline">🏪 {r.shop_name} · {r.distance_km.toFixed(1)} km</Link>
               </div>
               <div className="text-right">
                 <div className="text-lg font-extrabold text-green-700">₹{r.price}</div>

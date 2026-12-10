@@ -4,6 +4,13 @@
 
 html, body { -webkit-tap-highlight-color: transparent; }
 body { background: #f3f4f6; color: #111827; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Mangal", Roboto, sans-serif; }
+h1, h2 { font-family: var(--font-playfair-display), "Noto Sans Devanagari", "Mangal", Georgia, serif; letter-spacing: -.02em; }
+.lm-display-heading, .lm-brand-title { font-family: var(--font-playfair-display), "Noto Sans Devanagari", "Mangal", Georgia, serif; font-weight: 800; letter-spacing: -.03em; }
+.lm-classic-serif { font-family: var(--font-libre-baskerville), "Noto Sans Devanagari", "Mangal", Georgia, serif; font-weight: 700; }
+.lm-promo-badge, .lm-promo-title, .lm-promo-inline { font-family: var(--font-fredoka), "Noto Sans Devanagari", "Mangal", system-ui, sans-serif; font-weight: 600; -webkit-text-stroke: .12px rgba(15,23,42,.32); text-shadow: 0 0 .3px rgba(15,23,42,.28); }
+.lm-promo-badge { border: 1px solid rgba(15,23,42,.14); }
+.lm-promo-title { display: inline-block; border: 1px solid rgba(15,23,42,.2); border-radius: 9999px; padding: .1rem .5rem; background: rgba(255,255,255,.16); font-weight: 700; }
+.lm-promo-inline { display: inline-flex; align-items: center; border: 1px solid rgba(15,23,42,.18); border-radius: 9999px; padding: .1rem .45rem; }
 @keyframes ticker { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
 .ticker { display: inline-block; white-space: nowrap; animation: ticker 28s linear infinite; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -65,7 +72,7 @@ body { background: #f3f4f6; color: #111827; font-family: system-ui, -apple-syste
 /* ---- Local Market redesign (v3) ---- */
 .lm-login-card { background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 1.4rem; box-shadow: 0 20px 50px rgba(79,70,229,.18), 0 2px 8px rgba(0,0,0,.06); }
 .lm-brand { text-align: center; }
-.lm-brand-title { font-size: 1.35rem; font-weight: 900; letter-spacing: .12em; background: linear-gradient(90deg,#2563eb,#7c3aed,#ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lm-brand-title { font-size: 1.35rem; font-weight: 900; letter-spacing: -.03em; background: linear-gradient(90deg,#2563eb,#7c3aed,#ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lm-brand-sub { margin-top: .1rem; font-size: .78rem; font-weight: 700; color: #475569; }
 .lm-brand-tag { margin-top: .25rem; font-size: .8rem; font-weight: 700; color: #7c3aed; }
 .lm-primary-button { background: linear-gradient(90deg,#2563eb,#7c3aed,#ec4899); background-size: 160% 100%; box-shadow: 0 8px 18px rgba(124,58,237,.28); }

@@ -195,7 +195,7 @@ export default function LoginForm() {
             <button type="button" role="tab" aria-selected={flow === "signin"} onClick={() => chooseFlow("signin")} className={flow === "signin" ? "lm-auth-tab lm-auth-tab-active" : "lm-auth-tab"}>{t("Sign In (Existing User)", "Sign In (पुराने उपयोगकर्ता)")}</button>
           </div>
         ) : (
-          <h2 className="mt-4 text-center text-lg font-extrabold text-slate-900">{t("Forgot Password", "पासवर्ड भूल गए")}</h2>
+          <h2 className="lm-display-heading mt-4 text-center text-lg font-extrabold text-slate-900">{t("Forgot Password", "पासवर्ड भूल गए")}</h2>
         )}
 
         <div className="mt-5 space-y-4">

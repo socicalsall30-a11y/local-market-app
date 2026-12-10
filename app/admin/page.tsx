@@ -77,8 +77,8 @@ export default function Admin() {
       <div className="space-y-3 p-4">
         {tab === "verify" && shops.map((s) => (
           <div key={s.id} className="rounded-xl border p-3 text-sm">
-            <b>{s.name}</b> · {s.owner_name} · {s.phone} · {s.pincode}
-            <div className="text-xs text-gray-600">{s.categories.map((c) => categoryLabel(c)).join(", ")}</div>
+            <b className="lm-classic-serif">{s.name}</b> · {s.owner_name} · {s.phone} · {s.pincode}
+            <div className="lm-classic-serif text-xs text-gray-600">{s.categories.map((c) => categoryLabel(c)).join(", ")}</div>
             <button onClick={async () => { await getSupabase().from("shops").update({ verified: !s.verified }).eq("id", s.id); load(); }}
               className={`mt-2 rounded-lg px-3 py-1.5 font-semibold ${s.verified ? "border border-red-500 text-red-600" : "bg-green-600 text-white"}`}>
               {s.verified ? bi("Remove verification / हटाएं") : bi("Verify ✔ / सत्यापित करें")}

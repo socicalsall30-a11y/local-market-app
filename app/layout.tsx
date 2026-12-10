@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import { Fredoka, Libre_Baskerville, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_NAME_HI, SITE_URL } from "@/lib/config";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import GlobalChrome from "@/components/GlobalChrome";
 import "leaflet/dist/leaflet.css";
+
+const playfair = Playfair_Display({ subsets: ["latin"], weight: ["800", "900"], variable: "--font-playfair-display", display: "swap" });
+const libreBaskerville = Libre_Baskerville({ subsets: ["latin"], weight: ["700"], variable: "--font-libre-baskerville", display: "swap" });
+const fredoka = Fredoka({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-fredoka", display: "swap" });
 
 const title = `${SITE_NAME} (${SITE_NAME_HI}) – Nearby Shops, Cheapest Rates & Mistri in 2 km | आस-पास की दुकान और मिस्त्री`;
 const description =
@@ -35,7 +40,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
+      <body className={`${playfair.variable} ${libreBaskerville.variable} ${fredoka.variable}`}>
         <ServiceWorkerRegister />
         <LanguageProvider>
           <div className="min-h-screen w-full bg-white">{children}</div>

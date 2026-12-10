@@ -174,7 +174,7 @@ export default function CustomerHome() {
       {/* Top bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-blue-700 px-3 py-3 text-white">
         <button onClick={() => setMenu(true)} aria-label={bi("Menu / मेनू")} className="text-2xl">☰</button>
-        <span className="font-bold">{language === "hi" ? "लोकल मार्केट" : "Local Market"}</span>
+        <span className="lm-display-heading text-lg font-extrabold">{language === "hi" ? "लोकल मार्केट" : "Local Market"}</span>
         <span className="flex gap-3 text-xl">
           <Link href="/customer/orders" aria-label={bi("Notifications / सूचना")}>🔔</Link>
           <Link href="/customer/favorites" aria-label={bi("Liked / पसंदीदा")}>❤️</Link>
@@ -227,7 +227,7 @@ export default function CustomerHome() {
           <button key={i.id} onClick={() => { setFilter(filter === i.id ? "all" : i.id); setCatFilter(null); setQuery(""); }}
             className={`flex w-24 flex-none flex-col items-center rounded-2xl border-2 p-2 text-center text-[11px] leading-tight ${filter === i.id ? "border-blue-700 bg-blue-50" : "border-gray-200 bg-white"}`}>
             <span className="text-3xl">{i.icon}</span>
-            <b>{language === "hi" ? i.hi : i.en}</b>
+            <b className="lm-classic-serif">{language === "hi" ? i.hi : i.en}</b>
           </button>
         ))}
       </div>
@@ -235,14 +235,14 @@ export default function CustomerHome() {
       {/* Ad / offer banner */}
       {banner && (
         <div className="mx-4 mt-3 rounded-xl bg-gradient-to-r from-orange-500 to-pink-500 p-4 text-white">
-          <b>{banner.title_en}</b><div>{banner.title_hi}</div>
+          <b className="lm-promo-title">{banner.title_en}</b><div className="lm-promo-title">{banner.title_hi}</div>
         </div>
       )}
 
       {/* 2. Latest Products – 5 daily highlights */}
       {!searching && latest.length > 0 && (
         <section className="mt-4">
-          <h2 className="px-4 text-base font-bold">{language === "hi" ? "ताज़ा सामान (रोज़ के 5 खास)" : "Latest Products (5 Daily Highlights)"}</h2>
+          <h2 className="lm-display-heading px-4 text-base font-bold">{language === "hi" ? "ताज़ा सामान (रोज़ के 5 खास)" : "Latest Products (5 Daily Highlights)"}</h2>
           <div ref={slider} onScroll={onSlide} className="no-scrollbar mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4">
             {latest.map((p) => {
               const it = ITEM_BY_ID.get(p.item_id);
@@ -250,9 +250,9 @@ export default function CustomerHome() {
                 <Link key={p.item_id + p.shop_id} href={`/customer/shop/${p.shop_id}`}
                   className="w-[78%] flex-none snap-center rounded-2xl bg-green-50 p-4">
                   <div className="text-4xl">{it?.icon ?? "🛍️"}</div>
-                  <div className="mt-1 font-bold">{bi(itemName(p.item_id, p.custom_name_en, p.custom_name_hi))}</div>
+                  <div className="lm-classic-serif mt-1 font-bold">{bi(itemName(p.item_id, p.custom_name_en, p.custom_name_hi))}</div>
                   <div className="text-xl font-extrabold text-green-700">₹{Number(p.price)} <span className="text-sm font-semibold">/ {p.unit}</span></div>
-                  <div className="text-xs text-gray-600">🏪 {p.shop_name}</div>
+                  <div className="lm-classic-serif text-xs text-gray-600">🏪 {p.shop_name}</div>
                 </Link>
               );
             })}
@@ -272,7 +272,7 @@ export default function CustomerHome() {
         {/* Product search: lowest -> highest price */}
         {searching && !serviceSearch && (
           <>
-            <h2 className="font-bold">{language === "hi" ? "सबसे सस्ता पहले ↑" : "Cheapest first ↑"} <span className="text-sm font-normal text-gray-600">({hits.length})</span></h2>
+            <h2 className="lm-display-heading font-bold">{language === "hi" ? "सबसे सस्ता पहले ↑" : "Cheapest first ↑"} <span className="text-sm font-normal text-gray-600">({hits.length})</span></h2>
             {itemIds.length === 0 && <p className="text-sm text-gray-500">{language === "hi" ? "यह सामान सूची में नहीं है।" : "No such item in list. Try Hindi or English name."}</p>}
             {itemIds.length > 0 && hits.length === 0 && !loading && (
               <p className="text-sm text-gray-500">{language === "hi" ? `${radius} किमी में किसी दुकान पर उपलब्ध नहीं।` : `No shop within ${radius} KM has this in stock.`}</p>
@@ -280,12 +280,12 @@ export default function CustomerHome() {
             {hits.map((h, idx) => (
               <Link key={h.shop_id + h.item_id} href={`/customer/shop/${h.shop_id}`} className="block rounded-2xl border bg-white p-3 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <b>{bi(itemName(h.item_id, h.custom_name_en, h.custom_name_hi))}</b>
+                  <b className="lm-classic-serif">{bi(itemName(h.item_id, h.custom_name_en, h.custom_name_hi))}</b>
                   {idx === 0 && <Badge color="green">{language === "hi" ? "सबसे सस्ता" : "🏆 Lowest"}</Badge>}
                 </div>
                 <div className="text-2xl font-extrabold text-green-700">₹{h.price} <span className="text-sm font-semibold text-gray-600">/ {h.unit}</span></div>
-                <div className="text-sm">🏪 {h.shop.name} · {h.shop.distance_km.toFixed(1)} km · ⏱ ~{h.shop.delivery_minutes} min</div>
-                <div className="mt-1 text-xs font-semibold text-blue-700">🚚 {bi(deliveryBadge(h.shop))}</div>
+                <div className="text-sm">🏪 <span className="lm-classic-serif">{h.shop.name}</span> · {h.shop.distance_km.toFixed(1)} km · ⏱ ~{h.shop.delivery_minutes} min</div>
+                <div className="mt-1"><Badge color="green">🚚 {bi(deliveryBadge(h.shop))}</Badge></div>
               </Link>
             ))}
           </>
@@ -294,7 +294,7 @@ export default function CustomerHome() {
         {/* Worker search: highest star first */}
         {searching && serviceSearch && (
           <>
-            <h2 className="font-bold">{language === "hi" ? "सबसे ज़्यादा रेटिंग पहले ★" : "Top rated first ★"} <span className="text-sm font-normal text-gray-600">({serviceResults.length})</span></h2>
+            <h2 className="lm-display-heading font-bold">{language === "hi" ? "सबसे ज़्यादा रेटिंग पहले ★" : "Top rated first ★"} <span className="text-sm font-normal text-gray-600">({serviceResults.length})</span></h2>
             {serviceResults.length === 0 && !loading && <p className="text-sm text-gray-500">{language === "hi" ? "पास में कोई कामगार नहीं मिला।" : "No worker found nearby."}</p>}
             {serviceResults.map((s) => <ShopCard key={s.id} shop={s} liked={likes.has(s.id)} onToggleLike={toggleLike} />)}
           </>
@@ -303,7 +303,7 @@ export default function CustomerHome() {
         {/* Normal feed */}
         {!searching && (
           <>
-            <h2 className="font-bold">
+            <h2 className={`${catFilter || filter !== "all" ? "lm-classic-serif" : "lm-display-heading"} font-bold`}>
               {catFilter ? categoryLabel(catFilter, language) : filter === "all" ? bi("Nearby Shops & Services / पास की दुकानें और सेवाएं") : ((language === "hi") ? ICONS.find((i) => i.id === filter)?.hi : ICONS.find((i) => i.id === filter)?.en)}
             </h2>
             {!loading && coords && filtered.length === 0 && (
@@ -319,13 +319,13 @@ export default function CustomerHome() {
         <div className="fixed inset-0 z-40 flex" onClick={() => setMenu(false)}>
           <aside className="h-full w-72 overflow-y-auto bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <p className="text-lg font-bold">👤 {name || bi("Guest / अतिथि")}</p>
-            <h3 className="mt-4 text-sm font-bold text-gray-500">{language === "hi" ? "श्रेणियां" : "CATEGORIES"}</h3>
+            <h3 className="lm-classic-serif mt-4 text-sm font-bold text-gray-500">{language === "hi" ? "श्रेणियां" : "CATEGORIES"}</h3>
             <ul className="mt-2 space-y-1 text-sm">
               {[...SHOP_CATEGORIES, ...SERVICE_CATEGORIES].map((c) => (
                 <li key={c.id}>
                   <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-blue-50"
                     onClick={() => { setQuery(""); setFilter("all"); setCatFilter(c.id); setMenu(false); }}>
-                    {categoryLabel(c.id, language)}
+                    <span className="lm-classic-serif">{categoryLabel(c.id, language)}</span>
                   </button>
                 </li>
               ))}
