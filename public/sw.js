@@ -1,5 +1,13 @@
-const CACHE_NAME = "local-market-v3";
-const STATIC_ASSETS = ["/manifest.json", "/icon-192.png", "/icon-512.png"];
+const CACHE_NAME = "local-market-v8";
+const APP_CACHE_PREFIX = "local-market-";
+const STATIC_ASSETS = [
+  "/manifest.json",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/catalog.json",
+  "/catalog-thumbnails.svg",
+  "/offline.html",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
@@ -8,7 +16,9 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(
+      keys.filter((key) => key.startsWith(APP_CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key))
+    ))
   );
   self.clients.claim();
 });
@@ -19,14 +29,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never touch Supabase / Google
 
-  // Pages (login, register, dashboards): always network. Never cache HTML, so a new
-  // Vercel deployment is picked up immediately and auth pages are never served stale.
-  if (req.mode === "navigate") return;
+  // Navigation stays network-first so authentication and new deployments never use stale HTML.
+  // Use only the small public shell as a fallback when the network is unavailable.
+  if (req.mode === "navigate") {
+    event.respondWith(fetch(req).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match("/offline.html")) || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }));
+    return;
+  }
 
   // Static files only: cache-first. Next.js hashes /_next/static names, so this is safe.
   const isStatic =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/services/") ||
+    url.pathname === "/catalog.json" ||
+    url.pathname === "/catalog-thumbnails.svg" ||
     STATIC_ASSETS.includes(url.pathname);
   if (!isStatic) return;
 

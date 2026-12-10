@@ -143,9 +143,15 @@ export default function ShopPage() {
                 <div className="text-green-700">₹{r.price} / {r.unit}</div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => setQty({ ...qty, [r.item_id]: Math.max(0, q - 1) })} className="h-8 w-8 rounded-full bg-gray-200 text-lg">−</button>
-                <span className="w-5 text-center">{q}</span>
-                <button onClick={() => setQty({ ...qty, [r.item_id]: q + 1 })} className="h-8 w-8 rounded-full bg-blue-700 text-lg text-white">+</button>
+                {q === 0 ? (
+                  <button type="button" onClick={() => setQty({ ...qty, [r.item_id]: 1 })} className="lm-promo-badge rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-black text-green-700">ADD</button>
+                ) : (
+                  <>
+                    <button onClick={() => setQty({ ...qty, [r.item_id]: Math.max(0, q - 1) })} aria-label="Remove one" className="h-8 w-8 rounded-full bg-gray-200 text-lg">−</button>
+                    <span className="w-5 text-center">{q}</span>
+                    <button onClick={() => setQty({ ...qty, [r.item_id]: q + 1 })} aria-label="Add one" className="h-8 w-8 rounded-full bg-green-600 text-lg text-white">+</button>
+                  </>
+                )}
               </div>
             </li>
           );
@@ -153,7 +159,7 @@ export default function ShopPage() {
       </ul>
 
       {lines.length > 0 && (
-        <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 space-y-2 border-t bg-white p-3 text-sm shadow-lg">
+        <div className="lm-cart-checkout fixed left-1/2 z-30 w-full max-w-md -translate-x-1/2 space-y-2 border-t bg-white p-3 text-sm shadow-lg">
           <div className="flex gap-2">
             <button onClick={() => setMode("delivery")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "delivery" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>{language === "hi" ? "डिलीवरी" : "🚚 Delivery"}</button>
             {shop.allows_pickup && (

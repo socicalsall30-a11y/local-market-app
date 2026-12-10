@@ -91,7 +91,8 @@ export default function ShopItems() {
     <div className="pb-40">
       <header className="sticky top-0 z-20 bg-blue-700 px-4 py-3 text-white">
         <b>{language === "hi" ? "सामान और रेट जोड़ें" : "Add / Update Items"}</b>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={bi("Search Items (सामान खोजें)")} className="mt-2 w-full rounded-lg px-3 py-2 text-gray-900" />
+        <input id="item-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={bi("Search Items (सामान खोजें)")} className="mt-2 w-full rounded-lg px-3 py-2 text-gray-900" />
+        <p className="mt-1 text-[11px] text-blue-100">{language === "hi" ? "सामान चुनें, रेट बदलें और स्टॉक तुरंत अपडेट करें।" : "Select items, edit rates, and update stock in one tap."}</p>
       </header>
 
       {rows.length === 0 && !showAdd && (
@@ -106,7 +107,7 @@ export default function ShopItems() {
         </div>
       )}
 
-      <ul className="divide-y">
+      <ul id="item-catalog" className="divide-y scroll-mt-32">
         {shown.map((r) => (
           <li key={r.item_id} className="flex items-center gap-2 px-3 py-3">
             <input type="checkbox" className="h-6 w-6 flex-none" checked={r.checked} onChange={(e) => patch(r.item_id, { checked: e.target.checked })} aria-label={`Select ${r.en}`} />
@@ -121,19 +122,22 @@ export default function ShopItems() {
                 </select>
               </div>
             </div>
-            <button
-              onClick={() => patch(r.item_id, { in_stock: !r.in_stock })}
-              role="switch" aria-checked={r.in_stock}
-              className={`relative h-7 w-12 flex-none rounded-full transition ${r.in_stock ? "bg-green-500" : "bg-gray-300"}`}
-              aria-label={bi("In stock / उपलब्ध")}
-            >
-              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${r.in_stock ? "left-[22px]" : "left-0.5"}`} />
-            </button>
+            <div className="flex flex-none flex-col items-center gap-1">
+              <button
+                onClick={() => patch(r.item_id, { in_stock: !r.in_stock })}
+                role="switch" aria-checked={r.in_stock}
+                className={`relative h-7 w-12 rounded-full transition ${r.in_stock ? "bg-green-500" : "bg-gray-300"}`}
+                aria-label={r.in_stock ? bi("In Stock / उपलब्ध") : bi("Out of Stock / उपलब्ध नहीं")}
+              >
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${r.in_stock ? "left-[22px]" : "left-0.5"}`} />
+              </button>
+              <span className={`text-[9px] font-bold ${r.in_stock ? "text-green-700" : "text-slate-500"}`}>{r.in_stock ? bi("In Stock / उपलब्ध") : bi("Out of Stock / उपलब्ध नहीं")}</span>
+            </div>
           </li>
         ))}
       </ul>
 
-      <div className="fixed bottom-14 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t bg-white p-3">
+      <div className="lm-shop-savebar fixed left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t bg-white p-3">
         {msg && <p role="status" className="mb-2 text-center text-sm font-medium text-blue-800">{msg}</p>}
         <div className="flex gap-2">
           <button onClick={save} disabled={busy} className="flex-1 rounded-xl bg-blue-700 py-3 font-semibold text-white disabled:bg-blue-300">

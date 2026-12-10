@@ -1,21 +1,41 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
 
-interface Tab { href: string; icon: string; en: string; hi: string }
+type IconName = "home" | "search" | "activity" | "explore" | "profile";
+interface Tab { href: string; path: string; hash?: string; icon: IconName; en: string; hi: string }
+
+function NavIcon({ name }: { name: IconName }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (name === "home") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>;
+  if (name === "search") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>;
+  if (name === "activity") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="M4 5h16v15H4zM8 3v4m8-4v4M4 9h16" /><path d="m8 14 2.2 2.2L16 11" /></svg>;
+  if (name === "explore") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z" /></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+}
 
 function Nav({ tabs }: { tabs: Tab[] }) {
   const path = usePathname();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const updateHash = () => setHash(window.location.hash);
+    updateHash();
+    window.addEventListener("hashchange", updateHash);
+    return () => window.removeEventListener("hashchange", updateHash);
+  }, [path]);
+
   return (
-    <nav className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-md -translate-x-1/2 border-t bg-white">
-      {tabs.map((t) => {
-        const active = path === t.href;
+    <nav aria-label={t("Mobile navigation", "मोबाइल नेविगेशन")} className="lm-glass-dock">
+      {tabs.map((tab) => {
+        const active = path === tab.path && (tab.hash ? hash === tab.hash : !hash);
         return (
-          <Link key={t.href} href={t.href} className={`flex flex-1 flex-col items-center py-2 text-[11px] ${active ? "font-bold text-blue-700" : "text-gray-500"}`}>
-            <span className="text-xl">{t.icon}</span>
-            {language === "hi" ? t.hi : t.en}
+          <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className={`lm-dock-item ${active ? "lm-dock-item-active" : ""}`}>
+            <span className="lm-dock-bubble" />
+            <span className="lm-dock-icon"><NavIcon name={tab.icon} /></span>
+            <span>{language === "hi" ? tab.hi : tab.en}</span>
           </Link>
         );
       })}
@@ -25,18 +45,20 @@ function Nav({ tabs }: { tabs: Tab[] }) {
 
 export function CustomerNav() {
   return <Nav tabs={[
-    { href: "/customer", icon: "🏠", en: "Home", hi: "होम" },
-    { href: "/customer/orders", icon: "📦", en: "Orders", hi: "ऑर्डर" },
-    { href: "/customer/lowest", icon: "💰", en: "Lowest Price", hi: "सबसे सस्ता" },
-    { href: "/customer/profile", icon: "👤", en: "Profile", hi: "प्रोफ़ाइल" },
+    { href: "/customer", path: "/customer", icon: "home", en: "Home", hi: "होम" },
+    { href: "/customer#search", path: "/customer", hash: "#search", icon: "search", en: "Search", hi: "खोजें" },
+    { href: "/customer/orders", path: "/customer/orders", icon: "activity", en: "Orders", hi: "ऑर्डर" },
+    { href: "/customer#categories", path: "/customer", hash: "#categories", icon: "explore", en: "Explore", hi: "एक्सप्लोर" },
+    { href: "/customer/profile", path: "/customer/profile", icon: "profile", en: "Profile", hi: "प्रोफ़ाइल" },
   ]} />;
 }
 
 export function ShopNav() {
   return <Nav tabs={[
-    { href: "/shop", icon: "🏠", en: "Home", hi: "होम" },
-    { href: "/shop/items", icon: "➕", en: "Add/Update", hi: "जोड़ें/बदलें" },
-    { href: "/shop/orders", icon: "🔔", en: "Orders", hi: "ऑर्डर" },
-    { href: "/shop/profile", icon: "👤", en: "Profile", hi: "प्रोफ़ाइल" },
+    { href: "/shop", path: "/shop", icon: "home", en: "Home", hi: "होम" },
+    { href: "/shop/items#item-search", path: "/shop/items", hash: "#item-search", icon: "search", en: "Search", hi: "खोजें" },
+    { href: "/shop/orders", path: "/shop/orders", icon: "activity", en: "Orders", hi: "ऑर्डर" },
+    { href: "/shop/items#item-catalog", path: "/shop/items", hash: "#item-catalog", icon: "explore", en: "Explore", hi: "एक्सप्लोर" },
+    { href: "/shop/profile", path: "/shop/profile", icon: "profile", en: "Profile", hi: "प्रोफ़ाइल" },
   ]} />;
 }

@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/export-catalog.cjs",
     "dev": "next dev",
+    "prebuild": "node scripts/export-catalog.cjs",
     "build": "next build",
     "start": "next start"
   },

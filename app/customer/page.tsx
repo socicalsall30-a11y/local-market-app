@@ -4,17 +4,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CustomerNav } from "@/components/Nav";
+import MoreMenu from "@/components/MoreMenu";
 import ShopCard from "@/components/ShopCard";
 import { Badge, SkeletonList } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import { useLocation } from "@/lib/useLocation";
 import { SHOP_CATEGORIES, SERVICE_CATEGORIES, isServiceCategory, categoryLabel } from "@/lib/categories";
 import { ITEM_BY_ID } from "@/lib/items";
-import { looksLikeService, matchItems } from "@/lib/search";
+import { looksLikeService, matchItems, matchServiceCategories } from "@/lib/search";
 import { deliveryBadge } from "@/lib/delivery";
 import type { NearbyShop, ShopItemRow } from "@/lib/types";
 
 type Filter = "all" | "free" | "mistri" | "chicken" | "general_store" | "veg";
+type Radius = 2 | 5 | 10 | 1000;
 
 const ICONS: { id: Filter; icon: string; en: string; hi: string }[] = [
   { id: "free", icon: "🚚", en: "1-2 KM Free Delivery", hi: "फ्री डिलीवरी" },
@@ -45,7 +47,7 @@ export default function CustomerHome() {
   const { language, bi } = useLanguage();
   const router = useRouter();
   const { coords, source, loading: locLoading, retry } = useLocation();
-  const [radius, setRadius] = useState<1 | 2>(2);
+  const [radius, setRadius] = useState<Radius>(2);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [shops, setShops] = useState<NearbyShop[]>([]);
@@ -78,6 +80,16 @@ export default function CustomerHome() {
     })();
   }, [router]);
 
+  useEffect(() => {
+    try {
+      const pending = localStorage.getItem("lm_pending_search");
+      if (pending) {
+        setQuery(pending);
+        localStorage.removeItem("lm_pending_search");
+      }
+    } catch { /* search can be entered normally if storage is unavailable */ }
+  }, []);
+
   // ---- nearby shops + latest products ----
   const load = useCallback(async () => {
     if (!coords) return;
@@ -96,8 +108,7 @@ export default function CustomerHome() {
   const q = query.trim();
   const serviceCatIds = useMemo(() => {
     if (q.length < 2) return [] as string[];
-    const low = q.toLowerCase();
-    return SERVICE_CATEGORIES.filter((c) => `${c.en} ${c.hi}`.toLowerCase().includes(low)).map((c) => c.id);
+    return matchServiceCategories(q);
   }, [q]);
   const serviceSearch = q.length >= 2 && (serviceCatIds.length > 0 || looksLikeService(q));
   const itemIds = useMemo(() => (q.length >= 2 && !serviceSearch ? matchItems(q).map((i) => i.id) : []), [q, serviceSearch]);
@@ -173,12 +184,13 @@ export default function CustomerHome() {
     <div className="pb-24">
       {/* Top bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-blue-700 px-3 py-3 text-white">
-        <button onClick={() => setMenu(true)} aria-label={bi("Menu / मेनू")} className="text-2xl">☰</button>
+        <button onClick={() => setMenu(true)} aria-label={bi("Menu / मेनू")} className="hidden text-2xl md:block">☰</button>
         <span className="lm-display-heading text-lg font-extrabold">{language === "hi" ? "लोकल मार्केट" : "Local Market"}</span>
         <span className="flex gap-3 text-xl">
           <Link href="/customer/orders" aria-label={bi("Notifications / सूचना")}>🔔</Link>
           <Link href="/customer/favorites" aria-label={bi("Liked / पसंदीदा")}>❤️</Link>
         </span>
+        <div className="hidden md:block"><MoreMenu triggerClassName="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white px-3 py-2 text-sm font-bold text-violet-900" /></div>
       </header>
 
       {isOwner && (
@@ -194,10 +206,10 @@ export default function CustomerHome() {
           </div>
         </div>
         <div className="flex gap-1">
-          {[1, 2].map((r) => (
-            <button key={r} onClick={() => setRadius(r as 1 | 2)}
+          {([2, 5, 10, 1000] as Radius[]).map((r) => (
+            <button key={r} onClick={() => setRadius(r)}
               className={`rounded-full px-3 py-1 text-xs font-bold ${radius === r ? "bg-blue-700 text-white" : "bg-white text-blue-700"}`}>
-              {r} KM
+              {r === 1000 ? bi("All / सभी") : `${r} KM`}
             </button>
           ))}
         </div>
@@ -210,8 +222,17 @@ export default function CustomerHome() {
         </div>
       )}
 
+      {!loading && coords && shops.length < 2 && radius < 1000 && (
+        <div className="mx-4 mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-950">
+          <p>{language === "hi" ? "इस दायरे में कम नतीजे मिले। खोज का दायरा बढ़ाएँ?" : "Fewer than two results nearby. Expand your search area?"}</p>
+          <button type="button" onClick={() => setRadius(radius === 2 ? 5 : radius === 5 ? 10 : 1000)} className="mt-2 rounded-full bg-blue-700 px-3 py-1.5 text-xs font-bold text-white">
+            {radius === 2 ? "5 KM" : radius === 5 ? "10 KM" : bi("All areas / सभी क्षेत्र")}
+          </button>
+        </div>
+      )}
+
       {/* Search */}
-      <div className="px-4 pt-3">
+      <div id="search" className="scroll-mt-28 px-4 pt-3">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -222,7 +243,7 @@ export default function CustomerHome() {
       </div>
 
       {/* 1. Horizontal icon bar */}
-      <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-4 pb-1">
+      <div id="categories" className="no-scrollbar mt-3 flex scroll-mt-28 gap-3 overflow-x-auto px-4 pb-1">
         {ICONS.map((i) => (
           <button key={i.id} onClick={() => { setFilter(filter === i.id ? "all" : i.id); setCatFilter(null); setQuery(""); }}
             className={`flex w-24 flex-none flex-col items-center rounded-2xl border-2 p-2 text-center text-[11px] leading-tight ${filter === i.id ? "border-blue-700 bg-blue-50" : "border-gray-200 bg-white"}`}>

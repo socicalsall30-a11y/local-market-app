@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6D28D9">
+  <title>Local Market · Offline</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f0f9ff; color: #172033; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px 14px 32px; background: linear-gradient(180deg,#f0f9ff,#fff 55%,#ede9fe); min-height: 100vh; }
+    main { max-width: 720px; margin: 0 auto; }
+    header { padding: 18px; border-radius: 24px; background: linear-gradient(135deg,#5b21b6,#7c3aed,#38bdf8); color: white; }
+    h1 { margin: 0; font-size: 1.45rem; } p { line-height: 1.5; }
+    .notice { margin: 14px 0; padding: 12px 14px; border: 1px solid #bae6fd; border-radius: 14px; background: #fff; color: #334155; font-size: .88rem; }
+    h2 { margin: 22px 0 10px; color: #4c1d95; font-size: 1.05rem; }
+    .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .card { padding: 11px; border: 1px solid #e0f2fe; border-radius: 15px; background: white; font-size: .85rem; font-weight: 700; }
+    .product { display: flex; align-items: center; gap: 8px; }
+    .icon { font-size: 1.35rem; }
+    a { color: #5b21b6; font-weight: 800; }
+    @media(min-width:560px) { .grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Local Market · घरेलू बाज़ार</h1><p>You're offline. Your cached catalog is ready to browse.</p></header>
+    <div class="notice">Reconnect to sign in, check live availability, compare current rates, or place an order. Cached catalog items do not include live shop prices or stock.</div>
+    <h2>Shop categories</h2><div id="shops" class="grid"><div class="card">Grocery & Kitchen</div><div class="card">Vegetables & Fruits</div><div class="card">Dairy & Bread</div><div class="card">Meat & Fish</div><div class="card">Snacks & Drinks</div><div class="card">Household Essentials</div></div>
+    <h2>Services</h2><div id="services" class="grid"><div class="card">Carpenter</div><div class="card">Electrician</div><div class="card">Plumber</div><div class="card">Driver</div><div class="card">Teacher / Tutor</div><div class="card">Cleaner / Maid</div></div>
+    <h2>Cached catalog</h2><div id="products" class="grid"><div class="card">Atta · Rice · Dal · Oil · Milk</div></div>
+    <p style="margin-top:20px;text-align:center"><a href="/">Try Local Market again</a></p>
+  </main>
+  <script>
+    fetch("/catalog.json").then((response) => response.ok ? response.json() : Promise.reject()).then((catalog) => {
+      const render = (target, items, label) => {
+        const root = document.getElementById(target);
+        if (!root || !Array.isArray(items)) return;
+        root.replaceChildren();
+        items.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "card" + (label === "products" ? " product" : "");
+          if (label === "products") {
+            const icon = document.createElement("span"); icon.className = "icon"; icon.textContent = item.icon || "🛍️"; card.append(icon);
+            const name = document.createElement("span"); name.textContent = `${item.name_en} · ${item.name_hi}`; card.append(name);
+          } else {
+            card.textContent = item.name_en || item.en;
+          }
+          root.append(card);
+        });
+      };
+      render("shops", catalog.shop_categories, "categories");
+      render("services", catalog.service_categories, "categories");
+      render("products", catalog.products, "products");
+    }).catch(() => {});
+  </script>
+</body>
+</html>
