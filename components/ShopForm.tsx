@@ -20,6 +20,12 @@ const input = "mt-1 w-full rounded-xl border-2 border-gray-300 px-4 py-3 outline
 const DEFAULT_SHOP_COORDS: Coords = { lat: 26.1542, lng: 85.8918 };
 type LocationStatus = "locating" | "found" | "unavailable" | "manual" | "saved";
 
+function formatShopSaveError(error: { code?: string; message?: string } | null, language: "en" | "hi") {
+  const detail = (error?.message || "Supabase returned no saved shop row.").replace(/\s+/g, " ").slice(0, 240);
+  const reason = error?.code ? `${error.code}: ${detail}` : detail;
+  return language === "hi" ? `दुकान सेव नहीं हुई: ${reason}` : `Could not save shop: ${reason}`;
+}
+
 const ShopLocationMap = dynamic(() => import("./ShopLocationMap"), {
   ssr: false,
   loading: () => <div className="flex h-[250px] items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-sm text-gray-600">Loading map…</div>,
@@ -153,16 +159,55 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
       allows_pickup: pickup,
       delivery_minutes: Number(mins || 30),
     };
-    const sb = getSupabase();
-    const { data, error } = await sb.from("shops").upsert(payload, { onConflict: "owner_id" }).select("*").single();
-    if (error || !data) { setBusy(false); return setErr(bi("Could not save. Try again. / सेव नहीं हुआ, फिर कोशिश करें")); }
-    // keep profile in sync (role + contact)
-    await sb.from("profiles").upsert({
-      id: userId, role: "shop_owner", name: ownerName.trim(), phone, email, pincode, address: address.trim(),
-      lat: coords.lat, lng: coords.lng,
-    });
-    setBusy(false);
-    onDone(data as Shop);
+    let savedShop: Shop | null = null;
+    try {
+      const sb = getSupabase();
+      const { data: existing, error: lookupError } = await sb
+        .from("shops")
+        .select("id")
+        .eq("owner_id", userId)
+        .maybeSingle();
+
+      if (lookupError) {
+        console.error("Shop registration lookup failed", lookupError);
+        setErr(formatShopSaveError(lookupError, language));
+        return;
+      }
+
+      let result = existing
+        ? await sb.from("shops").update(payload).eq("owner_id", userId).select("*").single()
+        : await sb.from("shops").insert(payload).select("*").single();
+
+      // Another tab may have created the owner's row after the lookup.
+      if (!existing && result.error?.code === "23505") {
+        result = await sb.from("shops").update(payload).eq("owner_id", userId).select("*").single();
+      }
+
+      if (result.error || !result.data) {
+        console.error("Shop registration save failed", result.error);
+        setErr(formatShopSaveError(result.error, language));
+        return;
+      }
+
+      savedShop = result.data as Shop;
+      try {
+        const { error: profileError } = await sb.from("profiles").upsert({
+          id: userId, role: "shop_owner", name: ownerName.trim(), phone, email, pincode, address: address.trim(),
+          lat: coords.lat, lng: coords.lng,
+        });
+        if (profileError) console.warn("Shop saved, but profile sync failed", profileError);
+      } catch (profileError) {
+        console.warn("Shop saved, but profile sync failed", profileError);
+      }
+    } catch (error) {
+      console.error("Shop registration request failed", error);
+      const message = error instanceof Error ? error.message : String(error);
+      setErr(formatShopSaveError({ message }, language));
+    } finally {
+      setBusy(false);
+    }
+
+    if (savedShop) onDone(savedShop);
   }
 
   const Photo = ({ label, url, kind, required }: { label: string; url: string | null; kind: "owner" | "shop"; required?: boolean }) => (
