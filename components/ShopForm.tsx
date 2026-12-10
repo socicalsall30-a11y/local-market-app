@@ -1,8 +1,9 @@
 "use client";
 import { useLanguage } from "./LanguageProvider";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { getSupabase } from "@/lib/supabase";
-import { getPosition } from "@/lib/geo";
+import { isValidCoords, requestPosition, type Coords } from "@/lib/geo";
 import { uploadPhoto } from "@/lib/image";
 import { SHOP_CATEGORIES, SERVICE_CATEGORIES, isServiceCategory } from "@/lib/categories";
 import type { Shop } from "@/lib/types";
@@ -16,17 +17,26 @@ interface Props {
 }
 
 const input = "mt-1 w-full rounded-xl border-2 border-gray-300 px-4 py-3 outline-none focus:border-blue-600";
+const DEFAULT_SHOP_COORDS: Coords = { lat: 26.1542, lng: 85.8918 };
+type LocationStatus = "locating" | "found" | "unavailable" | "manual" | "saved";
+
+const ShopLocationMap = dynamic(() => import("./ShopLocationMap"), {
+  ssr: false,
+  loading: () => <div className="flex h-[250px] items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-sm text-gray-600">Loading map…</div>,
+});
 
 export default function ShopForm({ userId, email, initial, submitLabel, onDone }: Props) {
   const { language, bi } = useLanguage();
+  const savedCoords = initial?.lat != null && initial?.lng != null ? { lat: initial.lat, lng: initial.lng } : null;
+  const hasSavedCoords = savedCoords !== null && isValidCoords(savedCoords);
   const [step, setStep] = useState<1 | 2>(1);
   const [ownerName, setOwnerName] = useState(initial?.owner_name ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [shopName, setShopName] = useState(initial?.name ?? "");
   const [pincode, setPincode] = useState(initial?.pincode ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
-    initial?.lat != null && initial?.lng != null ? { lat: initial.lat, lng: initial.lng } : null
+  const [coords, setCoords] = useState<Coords>(
+    savedCoords && isValidCoords(savedCoords) ? savedCoords : DEFAULT_SHOP_COORDS
   );
   const [year, setYear] = useState(initial?.opening_year ? String(initial.opening_year) : "");
   const [gst, setGst] = useState(initial?.gst_no ?? "");
@@ -45,19 +55,60 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
   const [busy, setBusy] = useState(false);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [upBusy, setUpBusy] = useState(false);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>(hasSavedCoords ? "saved" : "locating");
+  const pinWasMoved = useRef(false);
 
   const hasService = cats.some(isServiceCategory);
   const hasShop = cats.some((c) => !isServiceCategory(c));
 
+  const locationStatusText: Record<LocationStatus, string> = language === "hi"
+    ? {
+        locating: "लोकेशन खोज रहे हैं। आप अभी पिन खिसका सकते हैं।",
+        found: "लोकेशन मिल गई। सटीक दुकान की जगह के लिए पिन ठीक करें।",
+        unavailable: "लोकेशन नहीं मिल सकी। पिन खिसकाएँ या पिनकोड और पूरा पता देकर आगे बढ़ें।",
+        manual: "दुकान की जगह मैप पिन से चुनी गई है।",
+        saved: "पहले से सेव लोकेशन लोड हुई। ज़रूरत हो तो पिन खिसकाएँ।",
+      }
+    : {
+        locating: "Finding your location. You can move the pin while the map is ready.",
+        found: "Location found. Move the pin to fine-tune your shop location.",
+        unavailable: "Location was not detected. Move the pin, or continue with Pincode and Full Address.",
+        manual: "Shop location selected from the map pin.",
+        saved: "Saved location loaded. Move the pin to adjust it.",
+      };
+
   const toggle = (id: string) => setCats((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
-  async function detect() {
+  const detect = useCallback(async (userRetry = false) => {
+    if (userRetry) pinWasMoved.current = false;
     setGpsBusy(true);
-    const c = await getPosition();
-    setGpsBusy(false);
-    if (c) setCoords(c);
-    else setErr(bi("Could not get GPS. Allow location. / GPS नहीं मिला, लोकेशन की अनुमति दें।"));
-  }
+    setLocationStatus("locating");
+    try {
+      const c = await requestPosition({ timeoutMs: 6000, fallbackTimeoutMs: 6000 });
+      if (!pinWasMoved.current) {
+        setCoords({ lat: c.lat, lng: c.lng });
+        setLocationStatus("found");
+      }
+    } catch {
+      if (!pinWasMoved.current) setLocationStatus("unavailable");
+    } finally {
+      setGpsBusy(false);
+    }
+  }, []);
+
+  const updatePin = useCallback((next: Coords) => {
+    pinWasMoved.current = true;
+    setCoords(next);
+    setLocationStatus("manual");
+  }, []);
+
+  useEffect(() => {
+    if (hasSavedCoords) {
+      setLocationStatus("saved");
+      return;
+    }
+    void detect();
+  }, [detect, hasSavedCoords]);
 
   async function pick(file: File | undefined, kind: "owner" | "shop") {
     if (!file) return;
@@ -77,7 +128,6 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
     if (!/^[6-9]\d{9}$/.test(phone)) return setErr(bi("Enter 10-digit mobile number / 10 अंकों का मोबाइल नंबर लिखें"));
     if (shopName.trim().length < 2) return setErr(bi("Enter shop/service name / दुकान या सेवा का नाम लिखें"));
     if (!/^\d{6}$/.test(pincode)) return setErr(bi("Enter 6-digit pincode / 6 अंकों का पिनकोड लिखें"));
-    if (!coords) return setErr(bi("GPS location is required / GPS लोकेशन ज़रूरी है"));
     if (address.trim().length < 5) return setErr(bi("Enter full address / पूरा पता लिखें"));
     if (!ownerPhoto) return setErr(bi("Owner face photo is required / मालिक का फोटो ज़रूरी है"));
     if (year && !/^(19|20)\d{2}$/.test(year)) return setErr(bi("Enter valid opening year / सही साल लिखें"));
@@ -91,7 +141,7 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
     setBusy(true);
     const payload = {
       owner_id: userId, owner_name: ownerName.trim(), name: shopName.trim(), phone, email,
-      pincode, address: address.trim(), lat: coords!.lat, lng: coords!.lng,
+      pincode, address: address.trim(), lat: coords.lat, lng: coords.lng,
       opening_year: year ? Number(year) : null, gst_no: gst.trim() || null,
       owner_photo_url: ownerPhoto, shop_photo_url: shopPhoto, categories: cats,
       experience_years: hasService ? Number(exp) : null,
@@ -109,7 +159,7 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
     // keep profile in sync (role + contact)
     await sb.from("profiles").upsert({
       id: userId, role: "shop_owner", name: ownerName.trim(), phone, email, pincode, address: address.trim(),
-      lat: coords!.lat, lng: coords!.lng,
+      lat: coords.lat, lng: coords.lng,
     });
     setBusy(false);
     onDone(data as Shop);
@@ -145,9 +195,24 @@ export default function ShopForm({ userId, email, initial, submitLabel, onDone }
           <label className="block text-sm font-semibold">{language === "hi" ? "पिनकोड" : "Pincode"} *
             <input className={input} value={pincode} inputMode="numeric" maxLength={6} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
           </label>
-          <button type="button" onClick={detect} disabled={gpsBusy} className="w-full rounded-xl border-2 border-blue-700 py-3 font-semibold text-blue-700">
-            {gpsBusy ? bi("Detecting… / खोज रहे हैं…") : coords ? bi("📍 GPS saved ✔ (tap to refresh) / GPS सेव है") : (language === "hi" ? "📍 GPS लोकेशन *" : "📍 GPS Location *")}
-          </button>
+          <section className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">{language === "hi" ? "दुकान की जगह चुनें" : "Set shop location"}</h2>
+              <button type="button" onClick={() => void detect(true)} disabled={gpsBusy} className="rounded-xl border-2 border-blue-700 px-3 py-2 text-sm font-semibold text-blue-700 disabled:opacity-60">
+                {gpsBusy
+                  ? (language === "hi" ? "लोकेशन खोज रहे हैं…" : "Locating…")
+                  : (language === "hi" ? "मेरी वर्तमान लोकेशन लें" : "Use my current location")}
+              </button>
+            </div>
+            <ShopLocationMap center={coords} onChange={updatePin} />
+            <p role="status" aria-live="polite" className="text-xs text-gray-700">{locationStatusText[locationStatus]}</p>
+            <p className="text-xs text-gray-600">
+              {language === "hi"
+                ? "पिन खिसकाएँ या नक्शे पर टैप करें। GPS वैकल्पिक है; पिनकोड और पूरा पता देकर आगे बढ़ सकते हैं।"
+                : "Drag the pin or tap the map. GPS is optional; you can continue with Pincode and Full Address."}
+            </p>
+            <p className="text-xs text-gray-500">{coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}</p>
+          </section>
           <label className="block text-sm font-semibold">{language === "hi" ? "पूरा पता" : "Full Address"} *
             <textarea className={input} rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />
           </label>

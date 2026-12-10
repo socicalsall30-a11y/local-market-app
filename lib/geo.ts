@@ -7,6 +7,11 @@ export interface CachedCoords extends Coords {
   timestamp: number;
 }
 
+export interface PositionRequestOptions {
+  timeoutMs?: number;
+  fallbackTimeoutMs?: number;
+}
+
 export type GeoErrorCode =
   | 1
   | 2
@@ -169,18 +174,21 @@ function requestOnePosition(
 let inFlightRequest: Promise<CachedCoords> | null = null;
 
 /** Request a fresh location, deduplicating concurrent callers across the app. */
-export function requestPosition(): Promise<CachedCoords> {
+export function requestPosition(options: PositionRequestOptions = {}): Promise<CachedCoords> {
   if (inFlightRequest) return inFlightRequest;
 
   const environmentIssue = environmentError();
   if (environmentIssue) return Promise.reject(environmentIssue);
+
+  const timeoutMs = options.timeoutMs ?? 7000;
+  const fallbackTimeoutMs = options.fallbackTimeoutMs ?? 10000;
 
   const request = (async (): Promise<CachedCoords> => {
     let position: GeolocationPosition;
     try {
       position = await requestOnePosition({
         enableHighAccuracy: true,
-        timeout: 7000,
+        timeout: timeoutMs,
         maximumAge: 30000,
       });
     } catch (error) {
@@ -193,7 +201,7 @@ export function requestPosition(): Promise<CachedCoords> {
       // Retry only transient POSITION_UNAVAILABLE and TIMEOUT failures.
       position = await requestOnePosition({
         enableHighAccuracy: false,
-        timeout: 10000,
+        timeout: fallbackTimeoutMs,
         maximumAge: 60000,
       });
     }
@@ -227,13 +235,13 @@ export function requestPosition(): Promise<CachedCoords> {
  * Legacy API: a fresh cache is returned immediately and refreshed in the
  * background; otherwise it resolves with a GPS fix or null.
  */
-export function getPosition(): Promise<Coords | null> {
+export function getPosition(options: PositionRequestOptions = {}): Promise<Coords | null> {
   const cached = readCachedPosition();
   if (cached && isCachedPositionFresh(cached)) {
-    void requestPosition().catch(() => undefined);
+    void requestPosition(options).catch(() => undefined);
     return Promise.resolve({ lat: cached.lat, lng: cached.lng });
   }
-  return requestPosition()
+  return requestPosition(options)
     .then(({ lat, lng }) => ({ lat, lng }))
     .catch(() => null);
 }

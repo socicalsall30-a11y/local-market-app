@@ -4,6 +4,7 @@ import { SITE_NAME, SITE_NAME_HI, SITE_URL } from "@/lib/config";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import GlobalChrome from "@/components/GlobalChrome";
+import "leaflet/dist/leaflet.css";
 
 const title = `${SITE_NAME} (${SITE_NAME_HI}) – Nearby Shops, Cheapest Rates & Mistri in 2 km | आस-पास की दुकान और मिस्त्री`;
 const description =
