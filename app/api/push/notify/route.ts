@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { sendNotification, setVapidDetails, type PushSubscription } from "web-push";
 import { timingSafeEqual } from "node:crypto";
 
+export const runtime = "nodejs";
+
 type DatabaseWebhook = {
   type?: string;
   table?: string;

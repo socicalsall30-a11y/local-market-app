@@ -31,7 +31,7 @@
     "typescript": "^5.5.0"
   },
   "engines": {
-    "node": ">=18.17"
+    "node": "22.x"
   },
   "overrides": {
     "postcss": "$postcss"
