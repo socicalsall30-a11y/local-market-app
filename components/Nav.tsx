@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
 import { getSupabase } from "@/lib/supabase";
+import ShopOrderAlerts from "@/components/ShopOrderAlerts";
 
 type IconName = "home" | "search" | "activity" | "explore" | "profile" | "switch";
 interface Tab { href: string; path: string; hash?: string; icon: IconName; en: string; hi: string }
@@ -81,5 +82,10 @@ export function ShopNav() {
     { href: "/profile", path: "/profile", icon: "profile", en: "Profile", hi: "प्रोफ़ाइल" },
     { href: "/customer", path: "/customer", icon: "switch", en: "Customer", hi: "ग्राहक" },
   ];
-  return <Nav tabs={tabs} />;
+  return (
+    <>
+      <ShopOrderAlerts />
+      <Nav tabs={tabs} />
+    </>
+  );
 }

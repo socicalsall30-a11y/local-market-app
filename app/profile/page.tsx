@@ -6,6 +6,8 @@ import { CustomerNav, ShopNav } from "@/components/Nav";
 import { LanguageSwitcher, useLanguage } from "@/components/LanguageProvider";
 import CustomerForm from "@/components/CustomerForm";
 import ShopOwnerProfileEditor from "@/components/ShopOwnerProfileEditor";
+import ShopOrderHistory from "@/components/ShopOrderHistory";
+import ShopOrderLinks from "@/components/ShopOrderLinks";
 import { SkeletonList } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import type { Profile, Shop } from "@/lib/types";
@@ -79,7 +81,7 @@ export default function ProfilePage() {
         <header className="bg-blue-800 px-4 py-4 text-white shadow-sm">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">{t("Shop Owner", "दुकान मालिक")}</p><h1 className="mt-1 text-xl font-extrabold">{t("Profile & Delivery Settings", "प्रोफ़ाइल और डिलीवरी सेटिंग")}</h1></div>
-            <LanguageSwitcher className="border-white/40" />
+            <div className="flex items-center gap-2"><ShopOrderLinks shopId={shop.id} /><LanguageSwitcher className="border-white/40" /></div>
           </div>
           <div className="mx-auto mt-3 flex max-w-2xl flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
             <a href="/shop" className="underline underline-offset-2">{t("Dashboard", "डैशबोर्ड")}</a>
@@ -89,6 +91,7 @@ export default function ProfilePage() {
         </header>
         <main className="mx-auto max-w-2xl space-y-4 p-4">
           <ShopOwnerProfileEditor shop={shop} sessionEmail={email} onShopSaved={(updatedShop) => setShop(updatedShop)} />
+          <ShopOrderHistory shopId={shop.id} />
           <button type="button" onClick={() => void logout()} className="min-h-12 w-full rounded-xl border-2 border-red-500 bg-white py-3 font-semibold text-red-700">{t("Log out", "लॉग आउट")}</button>
         </main>
         <ShopNav />

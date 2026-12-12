@@ -6,6 +6,7 @@ import { ShopNav } from "@/components/Nav";
 import { SkeletonList, Stars } from "@/components/ui";
 import { useShop } from "@/lib/useShop";
 import { getSupabase } from "@/lib/supabase";
+import ShopOrderLinks from "@/components/ShopOrderLinks";
 
 interface News { id: string; text_en: string; text_hi: string }
 
@@ -13,7 +14,6 @@ export default function ShopHome() {
   const { language, bi } = useLanguage();
   const { shop, setShop, loading } = useShop();
   const [news, setNews] = useState<News[]>([]);
-  const [newOrders, setNewOrders] = useState(0);
   const [todayOrders, setTodayOrders] = useState(0);
   const [sales, setSales] = useState(0);
   const [rating, setRating] = useState({ avg: 0, n: 0 });
@@ -30,16 +30,14 @@ export default function ShopHome() {
       setNews((n ?? []) as News[]);
       const orders = (o ?? []) as { status: string; total: number; created_at: string }[];
       const today = new Date().toDateString();
-      setNewOrders(orders.filter((x) => x.status === "pending").length);
       setTodayOrders(orders.filter((x) => new Date(x.created_at).toDateString() === today).length);
       setSales(orders.filter((x) => x.status === "accepted" || x.status === "completed").reduce((a, b) => a + Number(b.total), 0));
       const rs = (r ?? []) as { stars: number }[];
       setRating({ avg: rs.length ? rs.reduce((a, b) => a + b.stars, 0) / rs.length : 0, n: rs.length });
     };
     load();
-    // live order bell
-    const ch = sb.channel("shop-orders").on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `shop_id=eq.${shop.id}` }, load).subscribe();
-    return () => { sb.removeChannel(ch); };
+    window.addEventListener("lm:shop-orders-changed", load);
+    return () => { window.removeEventListener("lm:shop-orders-changed", load); };
   }, [shop]);
 
   async function toggleOpen() {
@@ -62,9 +60,7 @@ export default function ShopHome() {
           <b className="lm-classic-serif block truncate">{shop.name}</b>
           <span className="lm-promo-inline text-xs">{shop.verified ? bi("✔ Verified / सत्यापित") : bi("⏳ Verification pending / सत्यापन बाकी")}</span>
         </div>
-        <Link href="/shop/orders" aria-label={bi("Order bell / ऑर्डर घंटी")} className="relative text-2xl">
-          🔔{newOrders > 0 && <span className="absolute -right-2 -top-1 rounded-full bg-red-500 px-1.5 text-xs font-bold">{newOrders}</span>}
-        </Link>
+        <ShopOrderLinks shopId={shop.id} />
       </header>
 
       {/* Scrolling bilingual NEWS ticker */}

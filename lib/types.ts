@@ -119,4 +119,7 @@ export interface OrderRow {
   total: number;
   status: "pending" | "accepted" | "cancelled" | "completed";
   created_at: string;
+  customer_phone_snapshot?: string | null;
+  customer_distance_km?: number | string | null;
+  delivery_eta_minutes?: number | null;
 }
