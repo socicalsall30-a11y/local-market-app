@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { ITEM_BY_ID } from "@/lib/items";
-import { quoteDelivery, deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
+import { distanceBetweenKm, quoteDelivery, deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
 import { Badge, Stars, SkeletonList } from "@/components/ui";
 import type { OrderLine, Shop, ShopItemRow } from "@/lib/types";
 
@@ -22,6 +22,8 @@ export default function ShopPage() {
   const [mode, setMode] = useState<"delivery" | "pickup">("delivery");
   const [pay, setPay] = useState<PayMethod>("COD"); // safe default
   const [address, setAddress] = useState("");
+  const [customerCoords, setCustomerCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [canSwitchShopView, setCanSwitchShopView] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -31,11 +33,12 @@ export default function ShopPage() {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
       if (!session) { router.replace("/"); return; }
-      const [{ data: s }, { data: it }, { data: r }, { data: p }] = await Promise.all([
+      const [{ data: s }, { data: it }, { data: r }, { data: p }, { data: ownShop }] = await Promise.all([
         sb.from("shops").select("*").eq("id", id).maybeSingle(),
         sb.from("shop_items").select("*").eq("shop_id", id).eq("in_stock", true),
         sb.from("ratings").select("user_id,stars").eq("shop_id", id),
-        sb.from("profiles").select("address").eq("id", session.user.id).maybeSingle(),
+        sb.from("profiles").select("address,lat,lng,role").eq("id", session.user.id).maybeSingle(),
+        sb.from("shops").select("id").eq("owner_id", session.user.id).limit(1).maybeSingle(),
       ]);
       setShop((s as Shop) ?? null);
       setRows(((it ?? []) as ShopItemRow[]).map((x) => ({ ...x, price: Number(x.price) })));
@@ -46,6 +49,8 @@ export default function ShopPage() {
         mine: list.find((x) => x.user_id === session.user.id)?.stars ?? 0,
       });
       setAddress(p?.address ?? "");
+      setCustomerCoords(p?.lat != null && p?.lng != null ? { lat: Number(p.lat), lng: Number(p.lng) } : null);
+      setCanSwitchShopView(p?.role === "shop_owner" || Boolean(ownShop));
       setLoading(false);
     })();
   }, [id, router]);
@@ -60,9 +65,16 @@ export default function ShopPage() {
     [rows, qty]
   );
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
-  const quote = shop ? quoteDelivery(shop, subtotal) : { fee: 0, isFree: false, amountToFree: 0 };
+  const distanceKm = shop ? distanceBetweenKm(customerCoords, shop) : null;
+  const quote = shop ? quoteDelivery(shop, subtotal, distanceKm) : { fee: 0, isFree: false, amountToFree: 0 };
   const fee = mode === "pickup" ? 0 : quote.fee;
   const total = subtotal + fee;
+
+  useEffect(() => {
+    if (!shop) return;
+    if (shop.delivery_mode === "pickup_only") setMode("pickup");
+    else if (!shop.allows_pickup) setMode("delivery");
+  }, [shop]);
 
   async function rate(stars: number) {
     const sb = getSupabase();
@@ -80,7 +92,7 @@ export default function ShopPage() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { router.replace("/"); return; }
     // Server recalculates prices, stock and delivery fee; the totals shown here are only a preview.
-    const { error } = await sb.rpc("create_order_secure", {
+    const { data: orderId, error } = await sb.rpc("create_order_secure", {
       p_shop_id: shop.id,
       p_items: lines.map((l) => ({ item_id: l.item_id, qty: l.qty, name: l.name })),
       p_delivery_type: mode,
@@ -97,7 +109,11 @@ export default function ShopPage() {
       );
       return;
     }
-    router.push("/customer/orders");
+    if (typeof orderId !== "string" || !orderId) {
+      setMsg(bi("Order was accepted but its confirmation ID was not returned. Check My Orders. / ऑर्डर हुआ, लेकिन पुष्टि ID नहीं मिली। मेरे ऑर्डर देखें।"));
+      return;
+    }
+    router.push(`/customer/orders?placed=${encodeURIComponent(orderId)}`);
   }
 
   if (loading) return <SkeletonList />;
@@ -108,6 +124,7 @@ export default function ShopPage() {
       <header className="sticky top-0 z-20 flex items-center gap-3 bg-blue-700 px-3 py-3 text-white">
         <Link href="/customer" aria-label={bi("Back / वापस")} className="text-xl">←</Link>
         <b className="lm-classic-serif truncate">{shop.name}</b>
+        {canSwitchShopView && <Link href="/shop" className="ml-auto shrink-0 rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold">{language === "hi" ? "दुकान व्यू" : "Shop View"}</Link>}
       </header>
 
       <div className="space-y-1 p-4 text-sm">
@@ -119,7 +136,7 @@ export default function ShopPage() {
         <p className="text-gray-600">📍 {shop.address}</p>
         <div className="flex gap-2 pt-2">
           <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center font-semibold text-white">{language === "hi" ? "कॉल" : "📞 Call"}</a>
-          <a href={whatsappLink(shop.phone, `Namaste ${shop.name}, I want to order.`)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-xl bg-green-600 py-2 text-center font-semibold text-white">💬 WhatsApp</a>
+          <a href={whatsappLink(shop.whatsapp_number || shop.phone, language === "hi" ? `नमस्ते ${shop.name}, मैं आपका ऑर्डर पूछना चाहता/चाहती हूँ।` : `Hi ${shop.name}, I would like to ask about an order.`)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-xl bg-green-600 py-2 text-center font-semibold text-white">{language === "hi" ? "💬 WhatsApp पर चैट करें" : "💬 Chat on WhatsApp"}</a>
         </div>
         <div className="pt-2">
           {language === "hi" ? "रेटिंग दें:" : "Rate this shop:"}{" "}
@@ -161,7 +178,7 @@ export default function ShopPage() {
       {lines.length > 0 && (
         <div className="lm-cart-checkout fixed left-1/2 z-30 w-full max-w-md -translate-x-1/2 space-y-2 border-t bg-white p-3 text-sm shadow-lg">
           <div className="flex gap-2">
-            <button onClick={() => setMode("delivery")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "delivery" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>{language === "hi" ? "डिलीवरी" : "🚚 Delivery"}</button>
+            {shop.delivery_mode !== "pickup_only" && <button onClick={() => setMode("delivery")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "delivery" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>{language === "hi" ? "डिलीवरी" : "🚚 Delivery"}</button>}
             {shop.allows_pickup && (
               <button onClick={() => setMode("pickup")} className={`flex-1 rounded-lg border-2 py-1.5 ${mode === "pickup" ? "border-blue-700 bg-blue-50 font-bold" : "border-gray-200"}`}>{language === "hi" ? "खुद लें" : "🏃 Self Pickup"}</button>
             )}
@@ -172,6 +189,7 @@ export default function ShopPage() {
               {!quote.isFree && quote.amountToFree > 0 && (
                 <p className="text-xs text-amber-700">{language === "hi" ? `फ्री डिलीवरी के लिए ₹${quote.amountToFree} और जोड़ें` : `Add ₹${quote.amountToFree} more for FREE delivery`}</p>
               )}
+              {shop.per_distance_enabled && distanceKm === null && <p className="text-xs text-amber-800">{language === "hi" ? "दूरी शुल्क के लिए प्रोफ़ाइल में लोकेशन सेव करें; अभी आधार शुल्क दिखाया है।" : "Save your location in Profile for distance pricing; the base fee is shown for now."}</p>}
             </>
           )}
           <div className="flex gap-2 text-xs">

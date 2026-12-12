@@ -3,7 +3,7 @@ import { useLanguage } from "./LanguageProvider";
 import Link from "next/link";
 import { NearbyShop } from "@/lib/types";
 import { categoryLabel, isServiceCategory } from "@/lib/categories";
-import { deliveryBadge, telLink, whatsappLink } from "@/lib/delivery";
+import { deliveryBadge, phoneDigits, telLink, whatsappLink } from "@/lib/delivery";
 import { Badge, Stars } from "./ui";
 
 interface Props {
@@ -16,6 +16,9 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
   const { language, bi } = useLanguage();
   const isService = shop.categories.some(isServiceCategory) && !shop.categories.some((c) => !isServiceCategory(c));
   const unitHi: Record<string, string> = { visit: "विज़िट", hour: "घंटा", day: "दिन", month: "महीना" };
+  const whatsappNumber = [shop.whatsapp_number, shop.phone]
+    .map((number) => number?.trim())
+    .find((number): number is string => Boolean(number && /^\d{10}$/.test(phoneDigits(number))));
 
   return (
     <article className="rounded-2xl border bg-white p-3 shadow-sm">
@@ -75,14 +78,16 @@ export default function ShopCard({ shop, liked, onToggleLike }: Props) {
 
       <div className="mt-3 flex gap-2">
         <a href={telLink(shop.phone)} className="flex-1 rounded-xl bg-blue-700 py-2 text-center text-sm font-semibold text-white">{language === "hi" ? "कॉल" : "📞 Call"}</a>
-        <a
-          href={whatsappLink(shop.phone, `Namaste ${shop.name}, I found you on Local Market.`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex-1 rounded-xl bg-green-600 py-2 text-center text-sm font-semibold text-white"
-        >
-          💬 WhatsApp
-        </a>
+        {whatsappNumber && (
+          <a
+            href={whatsappLink(whatsappNumber, language === "hi" ? `नमस्ते ${shop.name}, मुझे आपका दुकान Local Market पर मिला।` : `Hi ${shop.name}, I found your shop on Local Market.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 rounded-xl bg-green-600 py-2 text-center text-sm font-semibold text-white"
+          >
+            💬 WhatsApp
+          </a>
+        )}
         {!isService && (
           <Link href={`/customer/shop/${shop.id}`} className="flex-1 rounded-xl border-2 border-blue-700 py-2 text-center text-sm font-semibold text-blue-700">{language === "hi" ? "ऑर्डर" : "🛒 Order"}</Link>
         )}

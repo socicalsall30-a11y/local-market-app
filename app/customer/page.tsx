@@ -69,12 +69,14 @@ export default function CustomerHome() {
       const sb = getSupabase();
       const { data: { session } } = await sb.auth.getSession();
       if (!session) { router.replace("/"); return; }
-      const [{ data: p }, { data: f }, { data: b }] = await Promise.all([
+      const [{ data: p }, { data: f }, { data: b }, { data: ownShop }] = await Promise.all([
         sb.from("profiles").select("name,role").eq("id", session.user.id).maybeSingle(),
         sb.from("favorites").select("shop_id").eq("user_id", session.user.id),
         sb.from("banners").select("title_en,title_hi").eq("active", true).limit(1),
+        sb.from("shops").select("id").eq("owner_id", session.user.id).limit(1).maybeSingle(),
       ]);
-      if (p) { setName(p.name); setIsOwner(p.role === "shop_owner"); }
+      if (p) setName(p.name);
+      setIsOwner(p?.role === "shop_owner" || Boolean(ownShop));
       setLikes(new Set((f ?? []).map((x: { shop_id: string }) => x.shop_id)));
       if (b && b[0]) setBanner(b[0]);
     })();
@@ -97,7 +99,17 @@ export default function CustomerHome() {
     const sb = getSupabase();
     const args = { p_lat: coords.lat, p_lng: coords.lng, p_radius_km: radius };
     const [s, l] = await Promise.all([sb.rpc("nearby_shops", args), sb.rpc("latest_products", args)]);
-    setShops((s.data ?? []) as NearbyShop[]);
+    let nearby = (s.data ?? []) as NearbyShop[];
+    if (nearby.length) {
+      const { data: extra, error: extraError } = await sb.from("shops")
+        .select("id,whatsapp_number,shop_bio,delivery_mode,free_delivery_min_order,free_delivery_radius_km,outside_radius_fee,per_distance_fee,per_distance_meters,per_distance_enabled")
+        .in("id", nearby.map((shop) => shop.id));
+      if (!extraError && extra) {
+        const byId = new Map(extra.map((shop) => [shop.id, shop]));
+        nearby = nearby.map((shop) => ({ ...shop, ...byId.get(shop.id) }));
+      }
+    }
+    setShops(nearby);
     setLatest((l.data ?? []) as Latest[]);
     setLoading(false);
   }, [coords, radius]);

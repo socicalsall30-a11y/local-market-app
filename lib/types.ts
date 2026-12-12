@@ -1,4 +1,5 @@
 export type Role = "customer" | "shop_owner" | "admin";
+export type DeliveryMode = "pickup_only" | "free_conditional" | "paid_distance";
 
 export interface Profile {
   id: string;
@@ -38,6 +39,18 @@ export interface Shop {
   service_price: number | null;
   service_price_unit: string | null;
   specialization: string | null;
+  owner_code?: string | null;
+  shop_bio?: string | null;
+  opening_date?: string | null;
+  profile_photo_updated_at?: string | null;
+  whatsapp_number?: string | null;
+  delivery_mode?: DeliveryMode | null;
+  free_delivery_min_order?: number | null;
+  free_delivery_radius_km?: number | null;
+  outside_radius_fee?: number | null;
+  per_distance_fee?: number | null;
+  per_distance_meters?: number | null;
+  per_distance_enabled?: boolean | null;
 }
 
 export interface NearbyShop {
@@ -63,6 +76,15 @@ export interface NearbyShop {
   specialization: string | null;
   avg_rating: number;
   rating_count: number;
+  shop_bio?: string | null;
+  whatsapp_number?: string | null;
+  delivery_mode?: DeliveryMode | null;
+  free_delivery_min_order?: number | null;
+  free_delivery_radius_km?: number | null;
+  outside_radius_fee?: number | null;
+  per_distance_fee?: number;
+  per_distance_meters?: number;
+  per_distance_enabled?: boolean;
 }
 
 export interface ShopItemRow {

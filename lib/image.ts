@@ -10,7 +10,7 @@ export async function compressImage(file: File, maxSize = 800, quality = 0.75): 
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("Image compress failed"))),
+      (blob) => (blob ? resolve(blob) : reject(new Error("Image compress failed"))),
       "image/jpeg",
       quality
     );
@@ -19,7 +19,7 @@ export async function compressImage(file: File, maxSize = 800, quality = 0.75): 
 
 import { getSupabase } from "./supabase";
 
-// Compress then upload to the public "photos" bucket under <userId>/<name>.jpg. Returns public URL.
+// Registration uses a stable key so the same owner can replace a staged photo before saving.
 export async function uploadPhoto(file: File, userId: string, name: string): Promise<string> {
   const blob = await compressImage(file);
   const sb = getSupabase();
@@ -27,4 +27,18 @@ export async function uploadPhoto(file: File, userId: string, name: string): Pro
   const { error } = await sb.storage.from("photos").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
   if (error) throw error;
   return `${sb.storage.from("photos").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+}
+
+// Profile edits use immutable object paths, so cached public URLs refresh immediately.
+// The database trigger remains authoritative for the owner-photo cooldown.
+export async function uploadPhotoVersioned(file: File, userId: string, kind: "owner" | "shop"): Promise<string> {
+  const blob = await compressImage(file);
+  const sb = getSupabase();
+  const uniqueId = typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const path = `${userId}/${kind}-${uniqueId}.jpg`;
+  const { error } = await sb.storage.from("photos").upload(path, blob, { upsert: false, contentType: "image/jpeg" });
+  if (error) throw error;
+  return sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
 }
